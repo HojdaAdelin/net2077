@@ -9,6 +9,7 @@ const schema = new mongoose.Schema({
   uncoverDecisions: { type: Map, of: Boolean, default: {} },
   chainCategory: String,
   chainPrivilege: { type: Number, default: 1 },
+  practiceTracks: { type: [String], default: undefined },
   examId: String,
   examTitle: String,
   examTag: String,

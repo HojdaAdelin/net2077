@@ -16,7 +16,7 @@ const CARDS = [
     align: 'left',
     shader: { intensity: 1, speed: 0.5, focusX: 0.70, focusY: 0.68 },
     entries: [
-      { icon: BookOpen, label: '1500+ Questions', to: '/grile?filter=linux' },
+      { icon: BookOpen, label: '1500+ Questions', to: '/linux' },
       { icon: FlaskConical, label: '9+ Tests', to: '/exam-selection' },
       { icon: Map, label: 'Introduction Roadmap', to: `/learn/roadmap/${LINUX_ROADMAP_ID}` },
       { icon: Terminal, label: '150+ Terminal Problems', to: '/terminal' },
@@ -30,7 +30,7 @@ const CARDS = [
     align: 'right',
     shader: { intensity: 0.6, speed: 0.35, focusX: 0.75, focusY: 0.66 },
     entries: [
-      { icon: BookOpen, label: '300+ Questions', to: '/grile?filter=network' },
+      { icon: BookOpen, label: '300+ Questions', to: '/network' },
       { icon: FlaskConical, label: '5+ Tests', to: '/exam-selection' },
       { icon: Network, label: 'Network Lab', to: '/network-lab/problems' },
     ],
@@ -43,7 +43,7 @@ const CARDS = [
     align: 'left',
     shader: { intensity: 0.4, speed: 0.25, focusX: 0.53, focusY: 0.77 },
     entries: [
-      { icon: BookOpen, label: '300+ Questions', to: '/grile?filter=all' },
+      { icon: BookOpen, label: '300+ Questions', to: '/linux' },
     ],
   },
 ];

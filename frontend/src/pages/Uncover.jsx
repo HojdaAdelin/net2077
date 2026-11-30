@@ -97,12 +97,12 @@ export default function Uncover() {
   const option = view?.option;
 
   return <main className="container chain-page uncover-page">
-    <Link to="/grile" className="chain-back"><ArrowLeft size={15} /> Practice</Link>
+    <Link to={category === 'NETWORK' ? '/network' : '/linux'} className="chain-back"><ArrowLeft size={15} /> Practice</Link>
     <header className="chain-header"><div><span className="chain-category">{labels[session?.category || category] || category}</span><h1><Eye size={25} /> Uncover</h1></div>
       {session && !session.finished && <button type="button" className="chain-end" onClick={() => setConfirmEnd(!confirmEnd)} disabled={busy}>End challenge</button>}
     </header>
     {error && <div className="chain-error" role="alert">{error}</div>}
-    {!session && <Link to="/grile" className="chain-primary">Back to practice</Link>}
+    {!session && <Link to={category === 'NETWORK' ? '/network' : '/linux'} className="chain-primary">Back to practice</Link>}
     {session && <>
       <div className="chain-scoreboard" aria-live="polite">
         <div><span>Completed</span><strong>{session.completedQuestions}<small> / {session.totalQuestions}</small></strong></div>
@@ -125,7 +125,7 @@ export default function Uncover() {
           <strong>{session.feedback.isCorrect ? 'This is a correct answer.' : 'This is not a correct answer.'}</strong>
         </div>}
         <p>{session.xpAwarded === 0 && session.xp > 0 ? 'Another daily challenge already claimed this reward window.' : 'Daily Challenges are now locked for 24 hours.'}</p>
-        <Link to="/grile" className="chain-primary">Back to practice <ArrowRight size={16} /></Link>
+        <Link to={category === 'NETWORK' ? '/network' : '/linux'} className="chain-primary">Back to practice <ArrowRight size={16} /></Link>
       </section> : <>
         {confirmEnd && <div className="chain-end-confirm"><p>End now and collect your {session.xp} XP? Only fully completed questions earn XP. This starts the 24h cooldown.</p>
           <div><button type="button" onClick={() => setConfirmEnd(false)} disabled={busy}>Keep playing</button><button type="button" onClick={finish} disabled={busy}>End &amp; collect</button></div>

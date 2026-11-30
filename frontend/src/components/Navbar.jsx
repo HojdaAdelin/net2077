@@ -191,7 +191,7 @@ export default function Navbar() {
             onMouseLeave={() => setPracticeDropdownOpen(false)}
           >
             <Link 
-              to="/grile" 
+              to="/linux" 
               className="nav-link-with-dropdown practice-link-desktop"
               onClick={(e) => {
                 
@@ -210,22 +210,9 @@ export default function Navbar() {
             </Link>
             {practiceDropdownOpen && (
               <div className="practice-dropdown">
+                
                 <Link 
-                  to="/grile?filter=all" 
-                  className="practice-dropdown-item"
-                  onClick={() => {
-                    closeMobileMenu();
-                    setPracticeDropdownOpen(false);
-                  }}
-                >
-                  <BookOpen size={18} className="practice-item-icon" />
-                  <div className="practice-item-content">
-                    <div className="practice-item-title">All Questions</div>
-                    <div className="practice-item-desc">Practice all categories</div>
-                  </div>
-                </Link>
-                <Link 
-                  to="/grile?filter=linux" 
+                  to="/linux" 
                   className="practice-dropdown-item"
                   onClick={() => {
                     closeMobileMenu();
@@ -239,7 +226,7 @@ export default function Navbar() {
                   </div>
                 </Link>
                 <Link 
-                  to="/grile?filter=network" 
+                  to="/network" 
                   className="practice-dropdown-item"
                   onClick={() => {
                     closeMobileMenu();
@@ -256,20 +243,7 @@ export default function Navbar() {
                   <Network size={18} className="practice-item-icon" />
                   <div className="practice-item-content"><div className="practice-item-title">Network Lab</div><div className="practice-item-desc">Solve practical networking labs</div></div>
                 </Link>
-                <Link 
-                  to="/terminal" 
-                  className="practice-dropdown-item"
-                  onClick={() => {
-                    closeMobileMenu();
-                    setPracticeDropdownOpen(false);
-                  }}
-                >
-                  <Terminal size={18} className="practice-item-icon" />
-                  <div className="practice-item-content">
-                    <div className="practice-item-title"><span className="nav-terminal-glitch" data-text="Terminal">Terminal</span></div>
-                    <div className="practice-item-desc"><span className="nav-terminal-glitch" data-text="Practice terminal commands">Practice terminal commands</span></div>
-                  </div>
-                </Link>
+                
                 <Link 
                   to="/is" 
                   className="practice-dropdown-item"
@@ -284,23 +258,7 @@ export default function Navbar() {
                     <div className="practice-item-desc">Information Systems & Debugging</div>
                   </div>
                 </Link>
-                <Link 
-                  to="/scripts" 
-                  className="practice-dropdown-item practice-dropdown-item--scripts"
-                  onClick={() => {
-                    closeMobileMenu();
-                    setPracticeDropdownOpen(false);
-                  }}
-                >
-                  <FileTerminal size={18} className="practice-item-icon" />
-                  <div className="practice-item-content">
-                    <div className="practice-item-title">
-                      Scripts
-                      <span className="practice-new-badge">NEW</span>
-                    </div>
-                    <div className="practice-item-desc">Learn scripting</div>
-                  </div>
-                </Link>
+                
               </div>
             )}
           </div>

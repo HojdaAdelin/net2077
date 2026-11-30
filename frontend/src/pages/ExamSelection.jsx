@@ -16,13 +16,16 @@ export default function ExamSelection() {
   const [exams, setExams] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeFilter, setActiveFilter] = useState(null);
+  const location = useLocation();
+  const initialFilter = new URLSearchParams(location.search).get('filter');
+  const [activeFilter, setActiveFilter] = useState(initialFilter);
+  useEffect(() => setActiveFilter(initialFilter), [initialFilter]);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [anyYear, setAnyYear] = useState(true);
   const [selectedYear, setSelectedYear] = useState(2026);
   const [unfinishedExam, setUnfinishedExam] = useState(null);
   const navigate = useNavigate();
-  const location = useLocation();
+  
   const isRoot = user?.role === 'root';
 
   useLayoutEffect(() => {
@@ -389,7 +392,7 @@ export default function ExamSelection() {
         </div>
       )}
 
-      <button onClick={() => navigate('/grile')} className="btn btn-secondary" style={{ marginTop: '32px' }}>
+      <button onClick={() => navigate((initialFilter || activeFilter) === 'Network' ? '/network' : '/linux')} className="btn btn-secondary" style={{ marginTop: '32px' }}>
         Back to Questions
       </button>
 

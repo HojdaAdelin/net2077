@@ -17,6 +17,7 @@ const getExamStorageKey = (examId) => `exam_state_${examId}`;
 export default function Quiz({ isExam = false }) {
   const { type, mode, examId } = useParams();
   const location = useLocation();
+  const practicePath = mode === 'network' || new URLSearchParams(location.search).get('tags') === 'NETWORK' ? '/network' : '/linux';
   const navigate = useNavigate();
   const { user, updateUser } = useContext(AuthContext);
   const attemptRef = useRef(null);
@@ -528,7 +529,7 @@ export default function Quiz({ isExam = false }) {
       clearStoredExamState();
       navigate('/exam-selection');
     } else {
-      navigate('/grile');
+      navigate(practicePath);
     }
   };
 
@@ -718,7 +719,7 @@ export default function Quiz({ isExam = false }) {
       <div className="container quiz-page">
         <div className="empty-quiz">
           <h2>{error}</h2>
-          <button onClick={isExam ? handleExitExam : () => navigate('/grile')} className="btn btn-primary">
+          <button onClick={isExam ? handleExitExam : () => navigate(practicePath)} className="btn btn-primary">
             {isExam ? 'Back to Exams' : 'Back to Questions'}
           </button>
         </div>
@@ -788,7 +789,7 @@ export default function Quiz({ isExam = false }) {
       <div className="container quiz-page">
         <div className="empty-quiz">
           <h2>{mode === 'recommended' ? 'No unsolved questions left for these filters' : 'No questions available'}</h2>
-          <button onClick={isExam ? handleExitExam : () => navigate('/grile')} className="btn btn-primary">
+          <button onClick={isExam ? handleExitExam : () => navigate(practicePath)} className="btn btn-primary">
             {isExam ? 'Back to Exams' : 'Back to Questions'}
           </button>
         </div>

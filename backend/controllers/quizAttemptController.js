@@ -1,3 +1,4 @@
+import { examTracks, questActivity } from '../utils/practiceQuests.js';
 import { recordQuizPerformance, practiceReceipt } from '../utils/quizPerformance.js';
 import { dailyChallengeStatus, dailyRewardFilter } from '../utils/dailyChallenge.js';
 import { randomBytes } from 'crypto';
@@ -74,7 +75,7 @@ export const startQuizAttempt = async (req, res) => {
       await Question.aggregate([{ $match: filter }, { $sample: { size: kind === 'daily' ? 20 : 50 } }]);
     if (!questions.length) throw fail('No questions available');
     const attempt = await QuizAttempt.create({ token: randomBytes(32).toString('hex'), userId: req.userId || null,
-      kind, examId: exam?.id, examTitle: exam?.title, examTag: exam?.tag,
+      kind, practiceTracks: exam ? examTracks(exam) : undefined, challengeCategory: kind === 'daily' ? category : undefined, examId: exam?.id, examTitle: exam?.title, examTag: exam?.tag,
       day: new Date().toISOString().slice(0, 10), questions,
       expiresAt: new Date(Date.now() + 7 * 86400000) });
     res.json({ attemptId: attempt.token, questions: questions.map(publicQuestion) });
@@ -159,12 +160,15 @@ export const finishQuizAttempt = (expectedKind) => async (req, res) => {
       const update = { $inc: { xp: xpGained }, $addToSet: { rewardedQuizAttempts: attempt.token } };
       if (attempt.kind === 'daily') {
         Object.assign(filter, dailyRewardFilter());
+        const category = attempt.challengeCategory || attempt.questions[0]?.tags?.find(tag => ['LINUX','NETWORK','ARDUINO'].includes(tag));
+        if (category) update.$push = questActivity([category === 'NETWORK' ? 'network' : 'linux'], 'daily');
         update.$set = { 'dailyChallenge.completedAt': new Date(),
           'dailyChallenge.lastCompleted': new Date().toISOString().slice(0, 10),
           'dailyChallenge.lastScore': result.score, 'dailyChallenge.lastTotalPoints': result.totalPoints };
       }
       if (attempt.kind === 'exam') {
-        update.$push = { simulations: { examId: attempt.examId, examTitle: attempt.examTitle, examTag: attempt.examTag,
+        const categories = attempt.practiceTracks ?? examTracks({ title: attempt.examTitle, tag: attempt.examTag });
+        update.$push = { ...questActivity(categories, 'tests'), simulations: { examId: attempt.examId, examTitle: attempt.examTitle, examTag: attempt.examTag,
           ...result, date: new Date() } };
         if (result.correctAnswers > 0) {
           await updateUserStreak(user);

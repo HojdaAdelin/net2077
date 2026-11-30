@@ -16,7 +16,7 @@ import Footer from './components/Footer';
 import SupportButton from './components/SupportButton';
 import WhatsNewCard from './components/WhatsNewCard';
 import Home from './pages/Home';
-import Grile from './pages/Grile';
+import PracticeHub from './pages/PracticeHub';
 import Quiz from './pages/Quiz';
 import Question from './pages/Question';
 import ExamSelection from './pages/ExamSelection';
@@ -76,10 +76,11 @@ export default function App() {
                   <Navbar />
                 <Routes>
                   <Route path="/" element={<Home />} />
-                  <Route path="/grile" element={<Grile />} />
-                  <Route path="/grile/uncover/:category" element={<Uncover />} />
-                  <Route path="/grile/streak-chain/:category" element={<StreakChain />} />
-                  <Route path="/grile/:type/:mode" element={<Quiz />} />
+                  <Route path="/linux" element={<PracticeHub key="linux" track="linux" />} />
+                  <Route path="/network" element={<PracticeHub key="network" track="network" />} />
+                  <Route path="/practice/uncover/:category" element={<Uncover />} />
+                  <Route path="/practice/streak-chain/:category" element={<StreakChain />} />
+                  <Route path="/practice/:type/:mode" element={<Quiz />} />
                   <Route path="/question/:questionId" element={<Question />} />
                   <Route path="/exam-selection" element={<ExamSelection />} />
                   <Route path="/exam/:examId" element={<Quiz isExam={true} />} />

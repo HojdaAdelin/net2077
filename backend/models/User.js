@@ -1,5 +1,7 @@
 import mongoose from 'mongoose';
 
+const questTrack = { questions: [Number], tests: [Number], daily: [Number], claimed: Number };
+
 const userSchema = new mongoose.Schema({
   username: { type: String, required: true, unique: true },
   email: { type: String, required: true, unique: true },
@@ -16,6 +18,7 @@ const userSchema = new mongoose.Schema({
     createdAt: { type: Date, default: Date.now }
   }],
   sentFriendRequests: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+  practiceQuests: { linux: questTrack, network: questTrack },
   solvedQuestions: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Question' }],
   quizStatsSince: { type: Date, default: undefined },
   quizPerformance: { type: Map, of: new mongoose.Schema({

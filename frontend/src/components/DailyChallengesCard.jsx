@@ -6,7 +6,7 @@ import { AuthContext } from '../context/AuthContext';
 import { API_URL } from '../config';
 import '../styles/DailyChallengesCard.css';
 
-export default function DailyChallengesCard({ status, loading, onRefresh }) {
+export default function DailyChallengesCard({ status, loading, onRefresh, defaultCategory = 'LINUX' }) {
   const { user, updateUser } = useContext(AuthContext);
   const [resetting, setResetting] = useState(false);
   const [resetError, setResetError] = useState('');
@@ -14,7 +14,7 @@ export default function DailyChallengesCard({ status, loading, onRefresh }) {
   const resetTokens = (user?.inventory || []).reduce((total, item) => item.itemId === 'reset_daily' ? total + (item.quantity || 0) : total, 0);
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState(null);
-  const [category, setCategory] = useState('LINUX');
+  const [category, setCategory] = useState(defaultCategory);
   const [includeAcadnet, setIncludeAcadnet] = useState(false);
   const dialogRef = useRef(null);
   const triggerRef = useRef(null);
@@ -94,11 +94,11 @@ export default function DailyChallengesCard({ status, loading, onRefresh }) {
   const start = () => {
     if (!selected || locked || loading) return;
     if (selected === 'chain' || selected === 'uncover') {
-      navigate(`/grile/${selected === 'chain' ? 'streak-chain' : 'uncover'}/${category.toLowerCase()}${category === 'LINUX' && includeAcadnet ? '?acadnet=1' : ''}`);
+      navigate(`/practice/${selected === 'chain' ? 'streak-chain' : 'uncover'}/${category.toLowerCase()}${category === 'LINUX' && includeAcadnet ? '?acadnet=1' : ''}`);
       return;
     }
     const mode = category === 'NETWORK' ? 'network' : category === 'ARDUINO' ? 'arduino' : 'challenge';
-    navigate(`/grile/daily/${mode}${category === 'LINUX' && includeAcadnet ? '?acadnet=1' : ''}`);
+    navigate(`/practice/daily/${mode}${category === 'LINUX' && includeAcadnet ? '?acadnet=1' : ''}`);
   };
 
   return (

@@ -4,9 +4,9 @@ import '../styles/AcadnetPreparation.css';
 
 const SUBJECTS = [
   { id: 'linux', label: 'Linux', track: 'Calculatoare', topics: 'CLI / GUI / File systems',
-    links: [{ to: '/grile?filter=linux', title: 'Practice questions' }, { to: '/learn/roadmap/69bff0909aa18fbfacf3a844', title: 'Linux roadmap' }] },
+    links: [{ to: '/linux', title: 'Practice questions' }, { to: '/learn/roadmap/69bff0909aa18fbfacf3a844', title: 'Linux roadmap' }] },
   { id: 'network', label: 'Networking', track: 'Re\u021belistic\u0103', topics: 'Protocols / Routing / Infrastructure',
-    links: [{ to: '/grile?filter=network', title: 'Practice questions' }] },
+    links: [{ to: '/network', title: 'Practice questions' }] },
   { id: 'debug', label: 'Debugging', track: 'IS', topics: 'Code / Logic / Problem solving',
     links: [{ to: '/is', title: 'Debug challenges' }] }
 ];

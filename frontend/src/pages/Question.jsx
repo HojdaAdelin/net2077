@@ -95,7 +95,7 @@ export default function Question() {
         <div className="sq-error">
           <h2>Question not found</h2>
           <p>The question you're looking for doesn't exist or has been removed.</p>
-          <button onClick={() => navigate('/grile')} className="sq-btn sq-btn-primary">
+          <button onClick={() => navigate(question?.tags?.includes('NETWORK') ? '/network' : '/linux')} className="sq-btn sq-btn-primary">
             Back to Questions
           </button>
         </div>
@@ -173,7 +173,7 @@ export default function Question() {
                 {isCorrect() ? '✓ Correct!' : '✗ Incorrect'}
               </div>
               <button 
-                onClick={() => navigate('/grile')}
+                onClick={() => navigate(question?.tags?.includes('NETWORK') ? '/network' : '/linux')}
                 className="sq-btn sq-btn-secondary"
               >
                 Practice More Questions

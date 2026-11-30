@@ -1,3 +1,4 @@
+import { questActivity } from './practiceQuests.js';
 import QuizAttempt from '../models/QuizAttempt.js';
 import User from '../models/User.js';
 import { dailyRewardFilter } from './dailyChallenge.js';
@@ -14,6 +15,7 @@ export async function settleDailyAttempt(attempt, calculateProgress, scoreField)
   }
   const rewarded = await User.findOneAndUpdate({ _id: attempt.userId,
     rewardedQuizAttempts: { $ne: attempt.token }, ...dailyRewardFilter() }, {
+    $push: questActivity([(attempt.chainCategory || attempt.challengeCategory) === 'NETWORK' ? 'network' : 'linux'], 'daily'),
     $inc: { xp: attempt.result.xp }, $addToSet: { rewardedQuizAttempts: attempt.token },
     $set: { 'dailyChallenge.completedAt': new Date(),
       'dailyChallenge.lastCompleted': new Date().toISOString().slice(0, 10),

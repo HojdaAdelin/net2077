@@ -1,3 +1,4 @@
+import { questActivity, questionTracks } from '../utils/practiceQuests.js';
 import QuizAttempt from '../models/QuizAttempt.js';
 import { recordQuizPerformance, practiceReceipt } from '../utils/quizPerformance.js';
 import { questionSearchFilter, questionSearchPagination } from '../utils/questionSearch.js';
@@ -173,6 +174,7 @@ export const markSolved = async (req, res) => {
             { $literal: user.get(path)?.toObject?.() ?? user.get(path) ?? fallback }]
         })) }, solvedQuestions: { $ne: question._id } }, {
         $addToSet: { solvedQuestions: question._id }, $inc: increments,
+        $push: questActivity(questionTracks(question), 'questions'),
         $set: changes
       }, { new: true });
       if (rewarded) return res.json(practiceResult(rewarded, question, false));
@@ -500,7 +502,9 @@ export const resetNetworkStats = async (req, res) => {
 
 export const resetAcadnetStats = async (req, res) => {
   try {
-    const questions = await Question.find({ type: 'acadnet' });
+    const track = req.query.track;
+    if (track && !['linux', 'network'].includes(track)) return res.sendStatus(400);
+    const questions = await Question.find({ type: 'acadnet', ...(track && { tags: track.toUpperCase() }) });
     const byId = new Map(questions.map(question => [String(question._id), question]));
     for (;;) {
       const user = await User.findById(req.userId);

@@ -9,7 +9,11 @@ import { authMiddleware } from '../middleware/authMiddleware.js';
 import { checkRole } from '../middleware/checkRole.js';
 import { getRecommendedQuestions } from '../controllers/recommendationController.js';
 
+import { practiceSummary, claimPracticeQuests } from '../controllers/practiceController.js';
+
 const router = express.Router();
+router.get('/practice/:track', optionalQuizAuth, practiceSummary);
+router.post('/practice/:track/claim', authMiddleware, claimPracticeQuests);
 router.get('/explanations/batch', authMiddleware, checkRole('root'), prepareExplanationBatch);
 router.post('/explanations/preview', authMiddleware, checkRole('root'), previewExplanationBatch);
 router.post('/explanations/batch', authMiddleware, checkRole('root'), applyExplanationBatch);

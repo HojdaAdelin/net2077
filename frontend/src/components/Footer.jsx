@@ -21,7 +21,7 @@ export default function Footer() {
         <nav className="ft-col" aria-label={t('footer.learn')}>
           <h2 className="ft-col-label">{t('footer.learn')}</h2>
           <div className="ft-nav-links">
-            <Link to="/grile" className="ft-link"><span className="ft-link-text">{t('footer.questions')}</span></Link>
+            <Link to="/linux" className="ft-link"><span className="ft-link-text">{t('footer.questions')}</span></Link>
             <Link to="/learn" className="ft-link"><span className="ft-link-text">{t('footer.resources')}</span></Link>
             <Link to="/progress" className="ft-link"><span className="ft-link-text">{t('footer.progress')}</span></Link>
           </div>
