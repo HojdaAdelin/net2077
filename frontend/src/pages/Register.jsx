@@ -9,6 +9,7 @@ import { register as apiRegister } from '../services/api';
 import { AuthContext } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { API_URL } from '../config';
+import AccountLayout from '../components/AccountLayout';
 import '../styles/Register.css';
 
 const GOALS = [
@@ -107,18 +108,7 @@ export default function Register() {
   };
 
   return (
-    <div className="register-page">
-      <div className="register-card">
-
-        {/* ── Left panel ── */}
-        <div className="register-left">
-          <div className="register-brand">
-            <h2 className="register-brand-title">Join net2077</h2>
-            <p className="register-brand-subtitle">
-              Your Linux, Networking & Debugging learning hub. Train, compete, and level up your skills.
-            </p>
-          </div>
-
+    <AccountLayout details={
           <div className="register-perks">
             {PERKS.map(({ icon: Icon, title, desc }) => (
               <div className="register-perk" key={title}>
@@ -130,9 +120,7 @@ export default function Register() {
               </div>
             ))}
           </div>
-        </div>
-
-        {/* ── Right panel ── */}
+    }>
         <div className="register-right">
 
           {/* Step indicator */}
@@ -164,10 +152,10 @@ export default function Register() {
 
               <form onSubmit={handleSubmit} className="register-form" autoComplete="on">
                 <div className="register-field">
-                  <label className="register-label">{t('register.username')}</label>
+                  <label htmlFor="register-username" className="register-label">{t('register.username')}</label>
                   <input
                     type="text"
-                    name="username"
+                    id="register-username" name="username"
                     autoComplete="username"
                     placeholder={t('register.usernamePlaceholder')}
                     value={username}
@@ -178,10 +166,10 @@ export default function Register() {
                 </div>
 
                 <div className="register-field">
-                  <label className="register-label">{t('register.email')}</label>
+                  <label htmlFor="register-email" className="register-label">{t('register.email')}</label>
                   <input
                     type="email"
-                    name="email"
+                    id="register-email" name="email"
                     autoComplete="email"
                     placeholder={t('register.emailPlaceholder')}
                     value={email}
@@ -192,11 +180,11 @@ export default function Register() {
                 </div>
 
                 <div className="register-field">
-                  <label className="register-label">{t('register.password')}</label>
+                  <label htmlFor="register-password" className="register-label">{t('register.password')}</label>
                   <div className="register-input-wrap">
                     <input
                       type={showPassword ? 'text' : 'password'}
-                      name="password"
+                      id="register-password" name="password"
                       autoComplete="new-password"
                       placeholder={t('register.passwordPlaceholder')}
                       value={password}
@@ -205,7 +193,7 @@ export default function Register() {
                       required
                       minLength={6}
                     />
-                    <button type="button" className="register-eye" onClick={() => setShowPassword(v => !v)}>
+                    <button type="button" aria-label={showPassword ? "Hide password" : "Show password"} className="register-eye" onClick={() => setShowPassword(v => !v)}>
                       {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
                   </div>
@@ -228,11 +216,11 @@ export default function Register() {
                 </div>
 
                 <div className="register-field">
-                  <label className="register-label">{t('register.confirmPassword')}</label>
+                  <label htmlFor="register-confirmPassword" className="register-label">{t('register.confirmPassword')}</label>
                   <div className="register-input-wrap">
                     <input
                       type={showConfirm ? 'text' : 'password'}
-                      name="confirmPassword"
+                      id="register-confirmPassword" name="confirmPassword"
                       autoComplete="new-password"
                       placeholder={t('register.confirmPasswordPlaceholder')}
                       value={confirmPassword}
@@ -241,7 +229,7 @@ export default function Register() {
                       required
                       minLength={6}
                     />
-                    <button type="button" className="register-eye" onClick={() => setShowConfirm(v => !v)}>
+                    <button type="button" aria-label={showConfirm ? "Hide confirmation" : "Show confirmation"} className="register-eye" onClick={() => setShowConfirm(v => !v)}>
                       {showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
                   </div>
@@ -380,7 +368,6 @@ export default function Register() {
           )}
 
         </div>
-      </div>
-    </div>
+    </AccountLayout>
   );
 }

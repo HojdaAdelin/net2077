@@ -4,6 +4,7 @@ import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { login as apiLogin } from '../services/api';
 import { AuthContext } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import AccountLayout from '../components/AccountLayout';
 import '../styles/Auth.css';
 
 export default function Login() {
@@ -36,9 +37,7 @@ export default function Login() {
   };
 
   return (
-    <div className="auth-page">
-      <div className="container">
-        <div className="auth-container">
+    <AccountLayout>
           <div className="auth-card">
             <div className="auth-header">
               <h1>{t('login.title')}</h1>
@@ -49,10 +48,10 @@ export default function Login() {
 
             <form onSubmit={handleSubmit} className="auth-form" autoComplete="on">
               <div className="form-group">
-                <label className="form-label">Email or Username</label>
+                <label htmlFor="login-email" className="form-label">Email or Username</label>
                 <input 
                   type="text" 
-                  name="email"
+                  id="login-email" name="email"
                   autoComplete="username"
                   placeholder="Enter your email or username" 
                   value={email}
@@ -63,11 +62,11 @@ export default function Login() {
               </div>
 
               <div className="form-group">
-                <label className="form-label">{t('login.password')}</label>
+                <label htmlFor="login-password" className="form-label">{t('login.password')}</label>
                 <div className="password-input-wrapper">
                   <input 
                     type={showPassword ? "text" : "password"}
-                    name="password"
+                    id="login-password" name="password"
                     autoComplete="current-password"
                     placeholder={t('login.passwordPlaceholder')} 
                     value={password}
@@ -78,12 +77,13 @@ export default function Login() {
                   <button 
                     type="button"
                     className="password-toggle"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
                     onClick={() => setShowPassword(!showPassword)}
                   >
                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
                 </div>
-                {error && <Link to="/reset-password" className="auth-link auth-recovery-link">{t('login.forgotPassword')}</Link>}
+                <Link to="/reset-password" className="auth-link auth-recovery-link">{t('login.forgotPassword')}</Link>
               </div>
 
               <button type="submit" className="btn btn-primary auth-submit" disabled={loading}>
@@ -94,12 +94,9 @@ export default function Login() {
             <div className="auth-divider">{t('login.or')}</div>
 
             <div className="auth-footer">
-              <Link to="/reset-password" className="auth-link auth-forgot-link">{t('login.forgotPassword')}</Link>
               <p className="auth-register-prompt">{t('login.noAccount')} <Link to="/register" className="auth-link">{t('login.signUp')}</Link></p>
             </div>
           </div>
-        </div>
-      </div>
-    </div>
+    </AccountLayout>
   );
 }

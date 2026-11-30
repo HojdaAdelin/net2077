@@ -1,0 +1,63 @@
+﻿.account-page {
+  display: grid;
+  place-items: center;
+  min-height: calc(100svh - 100px);
+  padding: clamp(24px, 5vw, 72px) 16px;
+  background: radial-gradient(ellipse at 20% 30%, color-mix(in srgb, var(--text-muted) 9%, transparent), transparent 65%);
+}
+
+.account-layout {
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  width: min(100%, 960px);
+  overflow: hidden;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: 0 20px 64px var(--shadow);
+}
+
+.account-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 44px 30px;
+  color: #f4f7fc;
+  background-color: #111923;
+  background-image: radial-gradient(circle, #364352 1px, transparent 1.3px);
+  background-size: 20px 20px;
+}
+
+.account-orbit {
+  width: 162px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle, #253645 0 48%, transparent 49%);
+}
+
+.account-orbit img { width: 55%; height: 55%; object-fit: contain; }
+.account-wordmark { margin-top: 28px; font-size: 2rem; font-weight: 750; letter-spacing: -.055em; }
+.account-brand .register-perks { margin-top: 32px; padding-top: 24px; border-top: 1px solid #455768; }
+.account-brand .register-perk-text strong, .account-brand .register-perk-icon { color: #eff5fb; }
+.account-brand .register-perk-text span { color: #bbc9d6; }
+.account-brand .register-perk-icon { background: #203040; border-color: #425262; }
+
+.account-content { min-width: 0; align-self: center; padding: clamp(24px, 4vw, 52px); }
+.account-content .auth-card { border: 0; padding: 0; background: transparent; }
+.account-content .register-right { padding: 0; }
+.account-content h1 { font-size: clamp(26px, 3vw, 36px); line-height: 1.14; letter-spacing: -.045em; }
+.account-content :is(.form-input, .register-input) { width: 100%; min-height: 46px; box-sizing: border-box; border-radius: 9px; }
+.account-content :is(.form-label, .register-label) { text-transform: none; letter-spacing: normal; font-size: 14px; color: var(--text-primary); }
+.account-content :focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }
+.account-content :is(.auth-submit, .register-submit) { min-height: 46px; border-radius: 9px; }
+.account-content .auth-recovery-link { align-self: flex-end; }
+@media (max-width: 720px) {
+  .account-layout { grid-template-columns: minmax(0, 1fr); max-width: 510px; }
+  .account-brand { flex-direction: row; justify-content: flex-start; gap: 14px; padding: 20px 24px; }
+  .account-orbit { width: 48px; }
+  .account-wordmark { margin: 0; font-size: 1.45rem; }
+  .account-brand .register-perks { display: none; }
+}
