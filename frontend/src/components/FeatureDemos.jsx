@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Monitor, Router, Server, Send, Terminal, Network, Cpu } from 'lucide-react';
 import { simulatePing } from '../utils/networkSimulation';
@@ -57,7 +57,7 @@ function EmbeddedDemo() {
     </div>
     <div className="fd-pin-controls"><span>Pin output</span><div role="group" aria-label="Digital output level"><button type="button" aria-pressed={!high} onClick={() => setHigh(false)}>LOW <small>0</small></button><button type="button" aria-pressed={high} onClick={() => setHigh(true)}>HIGH <small>1</small></button></div></div>
     <div className="fd-code"><code><span>pinMode</span>(LED_BUILTIN, OUTPUT);<br /><span>digitalWrite</span>(LED_BUILTIN, <b>{high ? 'HIGH' : 'LOW'}</b>);</code></div>
-    <div className="fd-footnote"><span>Illustration · Arduino Uno</span><Link to="/linux">Arduino &amp; ESP32 questions<ArrowRight size={13} /></Link></div>
+    <div className="fd-footnote"><span>Illustration · Arduino Uno</span><Link to="/esp32">Explore ESP32 courses<ArrowRight size={13} /></Link></div>
   </div>;
 }
 
@@ -66,3 +66,4 @@ export default function FeatureDemo({ kind, reducedMotion }) {
   if (kind === 'network') return <NetworkDemo reducedMotion={reducedMotion} />;
   return <EmbeddedDemo />;
 }
+

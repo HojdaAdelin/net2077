@@ -1,137 +1,57 @@
-import { useRef, useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Terminal, Network, Cpu, BookOpen, FlaskConical, Map, ArrowRight } from 'lucide-react';
-import ShaderBackground from './ShaderBackground';
+import { ArrowUpRight } from 'lucide-react';
 import FeatureDemo from './FeatureDemos';
 import './FeaturesSection.css';
 
-const LINUX_ROADMAP_ID = '69bff0909aa18fbfacf3a844';
-
-const CARDS = [
-  {
-    id: 'linux',
-    title: 'Linux',
-    description: 'Explore Linux questions, tests, terminal practice, and structured learning roadmaps.',
-    Icon: Terminal,
-    align: 'left',
-    shader: { intensity: 1, speed: 0.5, focusX: 0.70, focusY: 0.68 },
-    entries: [
-      { icon: BookOpen, label: '1500+ Questions', to: '/linux' },
-      { icon: FlaskConical, label: '9+ Tests', to: '/exam-selection' },
-      { icon: Map, label: 'Introduction Roadmap', to: `/learn/roadmap/${LINUX_ROADMAP_ID}` },
-      { icon: Terminal, label: '150+ Terminal Problems', to: '/terminal' },
-    ],
-  },
-  {
-    id: 'network',
-    title: 'Network',
-    description: 'Networking questions and tests covering protocols, routing, security, and core concepts.',
-    Icon: Network,
-    align: 'right',
-    shader: { intensity: 0.6, speed: 0.35, focusX: 0.75, focusY: 0.66 },
-    entries: [
-      { icon: BookOpen, label: '300+ Questions', to: '/network' },
-      { icon: FlaskConical, label: '5+ Tests', to: '/exam-selection' },
-      { icon: Network, label: 'Network Lab', to: '/network-lab/problems' },
-    ],
-  },
-  {
-    id: 'embedded',
-    title: 'Embedded Systems',
-    description: 'Questions on hardware, microcontrollers, and low-level programming.',
-    Icon: Cpu,
-    align: 'left',
-    shader: { intensity: 0.4, speed: 0.25, focusX: 0.53, focusY: 0.77 },
-    entries: [
-      { icon: BookOpen, label: '300+ Questions', to: '/linux' },
-    ],
-  },
+const chapters = [
+  { id: 'linux', name: 'Linux', title: 'Inside the shell', text: 'Change a permission bit and see exactly what chmod writes. Then take the same commands into the terminal problems.', links: [['Linux Questions', '/linux'], ['Linux Tests', '/exam-selection?filter=Linux']] },
+  { id: 'network', name: 'Network', title: 'Follow the packet', text: 'A PC and a server sit on different subnets. Choose the gateway and send a ping through the same simulator used in Network Lab.', links: [['Network Questions', '/network'], ['Network Tests', '/exam-selection?filter=Network'], ['Network Lab Problems', '/network-lab/problems']] },
+  { id: 'embedded', name: 'Arduino', title: 'From pin to light', text: 'Switch the output of an Arduino Uno and watch the LED respond. Explore the relationship between the circuit and the code that drives it.', links: [['Arduino questions', '/practice/all/all?type=all&tags=ARDUINO'], ['ESP32 courses', '/esp32']] },
 ];
-
-function useReducedMotion() {
-  const [reduced, setReduced] = useState(() =>
-    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const handler = (event) => setReduced(event.matches);
-    mq.addEventListener('change', handler);
-    return () => mq.removeEventListener('change', handler);
-  }, []);
-  return reduced;
-}
-
-function FeatureCard({ card, reducedMotion }) {
-  const cardRef = useRef(null);
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    const el = cardRef.current;
-    if (!el) return;
-    if (reducedMotion || !('IntersectionObserver' in window)) {
-      setVisible(true);
-      return;
-    }
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) {
-        setVisible(true);
-        observer.disconnect();
-      }
-    }, { threshold: 0.08 });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [reducedMotion]);
-
-  const Icon = card.Icon;
-  return (
-    <article ref={cardRef} className={`fc-card fc-card--${card.id} fc-card--${card.align} ${visible ? 'fc-visible' : ''}`}>
-      <div className="fc-shader-wrap" aria-hidden="true">
-        <ShaderBackground {...card.shader} reducedMotion={reducedMotion} />
-      </div>
-      <div className="fc-card-inner">
-        <div className="fc-card-top">
-          <div className="fc-card-header">
-            <div className="fc-icon-wrap" aria-hidden="true"><Icon size={20} strokeWidth={1.75} /></div>
-            <h3 className="fc-card-title">{card.title}</h3>
-          </div>
-          <p className="fc-card-desc">{card.description}</p>
-        </div>
-        <ul className="fc-entries">
-          {card.entries.map((entry) => {
-            const EntryIcon = entry.icon;
-            return (
-              <li key={entry.label}>
-                <Link to={entry.to} className="fc-entry" aria-label={`Go to ${entry.label}`}>
-                  <EntryIcon size={15} className="fc-entry-icon" aria-hidden="true" />
-                  <span className="fc-entry-label">{entry.label}</span>
-                  <ArrowRight size={14} className="fc-entry-arrow" aria-hidden="true" />
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-    </article>
-  );
-}
+const pinQuery = '(min-width: 860px) and (min-height: 740px) and (prefers-reduced-motion: no-preference)';
 
 export default function FeaturesSection() {
-  const reducedMotion = useReducedMotion();
-  return (
-    <section id="features" className="fs-section" aria-labelledby="features-heading">
-      <div className="fs-container">
-        <h2 id="features-heading" className="fs-title">Features</h2>
-        <div className="fs-cards">
-          {CARDS.map((card) => (
-            <div key={card.id} className={`fs-feature-row fs-feature-row--${card.align}`}>
-              <div className="fs-feature-copy">
-                <FeatureDemo kind={card.id} reducedMotion={reducedMotion} />
-              </div>
-              <FeatureCard card={card} reducedMotion={reducedMotion} />
-            </div>
-          ))}
-        </div>
+  const section = useRef(null);
+  const stage = useRef(null);
+  const [active, setActive] = useState(0);
+  const [pinned, setPinned] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia(pinQuery);
+    function measure() {
+      setPinned(media.matches);
+      if (!media.matches) return;
+      const travel = section.current.offsetHeight - stage.current.offsetHeight;
+      const distance = 64 - section.current.getBoundingClientRect().top;
+      setActive(Math.min(chapters.length - 1, Math.max(0, Math.round(distance / travel * (chapters.length - 1)))));
+    }
+    measure();
+    media.addEventListener('change', measure);
+    window.addEventListener('scroll', measure, { passive: true });
+    window.addEventListener('resize', measure);
+    return () => {
+      media.removeEventListener('change', measure);
+      window.removeEventListener('scroll', measure);
+      window.removeEventListener('resize', measure);
+    };
+  }, []);
+  function jump(index) {
+    setActive(index);
+    const travel = section.current.offsetHeight - stage.current.offsetHeight;
+    window.scrollBy({ top: section.current.getBoundingClientRect().top - 64 + travel * index / (chapters.length - 1), behavior: 'instant' });
+  }
+  return <section id="features" className="tour" ref={section} aria-label="Interactive platform tour">
+    <div className="tour-stage" ref={stage}>
+      <div className="tour-frame">
+        <header className="tour-header"><h2>Inside net2077</h2>
+          {pinned && <nav aria-label="Choose a demonstration">{chapters.map((c,i) => <button key={c.id} aria-current={active === i ? 'step' : undefined} onClick={() => jump(i)}>{c.name}</button>)}</nav>}
+        </header>
+        {chapters.map((c,i) => <article key={c.id} hidden={pinned && active !== i} className={'tour-scene tour-' + c.id}>
+          <div className="tour-copy"><span>{c.name}</span><h3>{c.title}</h3><p>{c.text}</p><div className="tour-links">{c.links.map(([label,to]) => <Link key={to} to={to}>{label}<ArrowUpRight size={15}/></Link>)}</div></div>
+          <div className="tour-console"><FeatureDemo kind={c.id} reducedMotion={!pinned}/></div>
+        </article>)}
       </div>
-    </section>
-  );
+    </div>
+  </section>;
 }
+
