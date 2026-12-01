@@ -17,11 +17,22 @@ const addressInterfaces = (device, topology, family = 4, stp) => Object.entries(
 
 export function wirelessConnections(topology) {
   const links = [];
-  for (const laptop of topology.devices.filter(device => device.type === 'laptop' && enabled(device, 'wlan0') && device.config.wireless.ssid)) {
-    const accessPoints = topology.devices.filter(device => device.type === 'ap' && enabled(device, 'wlan0') &&
-      device.config.wireless.ssid === laptop.config.wireless.ssid && device.config.wireless.password === laptop.config.wireless.password)
-      .sort((a, b) => Math.hypot(a.x - laptop.x, a.y - laptop.y) - Math.hypot(b.x - laptop.x, b.y - laptop.y));
-    if (accessPoints[0]) links.push({ id: `wifi-${laptop.id}`, from: { deviceId: laptop.id, portId: 'wlan0' }, to: { deviceId: accessPoints[0].id, portId: 'wlan0' } });
+  const radios = [];
+  for (const ap of topology.devices.filter(d => ['ap', 'soho'].includes(d.type) && enabled(d, 'wlan0'))) {
+    let profiles = [ap.config.wireless];
+    if (ap.type === 'ap' && ap.config.wireless.controller) {
+      const controller = topology.devices.find(d => d.type === 'wlc' && d.id === ap.config.wireless.controller);
+      if (!controller || !vlanLayer2Domain(topology, { deviceId: ap.id, portId: 'eth0' }).has(controller.id + '/eth0')) continue;
+      profiles = controller.config.wlans;
+    }
+    for (const profile of profiles) radios.push({ ap, profile });
+  }
+  for (const laptop of topology.devices.filter(d => d.type === 'laptop' && enabled(d, 'wlan0') && d.config.wireless.ssid)) {
+    const distance = ap => Math.hypot(ap.x - laptop.x, ap.y - laptop.y);
+    const match = radios.filter(({ profile }) => profile.ssid === laptop.config.wireless.ssid && profile.password === laptop.config.wireless.password)
+      .sort((a,b) => distance(a.ap) - distance(b.ap))[0];
+    if (match) links.push({ id: 'wifi-' + laptop.id, from: { deviceId: laptop.id, portId: 'wlan0' },
+      to: { deviceId: match.ap.id, portId: 'wlan0' }, ...(match.profile.vlan && { vlan: match.profile.vlan }) });
   }
   return links;
 }
@@ -121,6 +132,15 @@ function deliver(topology, sourceId, destination, protocol, options, ospf, natSe
       if (edge.linkId) links.push(edge.linkId);
       const from = splitKey(edge.from), to = splitKey(edge.to);
       const device = topology.devices.find(item => item.id === to.deviceId);
+      if (!edge.linkId && device.type === 'hub') {
+        for (const cable of topology.cables) {
+          const local = cable.from.deviceId === device.id ? cable.from : cable.to.deviceId === device.id ? cable.to : null;
+          if (!local || local.portId === from.portId || local.portId === to.portId || !enabled(device, local.portId)) continue;
+          const peer = local === cable.from ? cable.to : cable.from;
+          links.push(cable.id);
+          record(device.name + ': frame repeated on ' + local.portId, { from: local, to: peer, linkId: cable.id, deviceId: device.id });
+        }
+      }
       record(edge.linkId ? `${device.name}: packet arrives on ${to.portId}${edge.tag ? ` (802.1Q VLAN ${edge.tag})` : ' (untagged)'}.` : `${device.name}: VLAN ${edge.vlan} forwards from ${from.portId} to ${to.portId}.`,
         { from, to, linkId: edge.linkId, deviceId: to.deviceId, vlan: edge.vlan, ...(edge.linkId ? { vlanTag: edge.tag } : {}) });
     }
@@ -216,7 +236,7 @@ export function requestDHCP(topology, sourceId, port = 'eth0') {
     const device = topology.devices.find(item => item.id === endpoint.deviceId);
     const iface = allDeviceInterfaces(device)[endpoint.portId];
     if (iface?.ip && !(device.id === sourceId && endpoint.portId === port)) occupied.add(ipv4(iface.ip));
-    if (device.id !== sourceId && device.type === 'server' && device.config.services.dhcp.enabled && iface?.ip) servers.push({ device, iface, path });
+    if (device.id !== sourceId && (device.type === 'server' || device.type === 'soho' && endpoint.portId === 'lan') && device.config.services.dhcp.enabled && iface?.ip) servers.push({ device, iface, path });
   }
   if (!servers.length) return fail('No DHCP server in this broadcast domain. Connect an enabled DHCP server to the same LAN. Routers do not relay DHCP in this lab.');
   const { device: server, iface, path } = servers[0];

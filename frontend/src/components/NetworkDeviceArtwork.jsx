@@ -14,6 +14,11 @@ export default function NetworkDeviceArtwork({ type, ...props }) {
         <rect x="128" y="30" width="24" height="71" rx="3" fill="#354359" stroke="#7e90a9" />
         <path d="M133 40H147M133 45H147M133 79H147M133 84H147" stroke="#6b7f9c" strokeWidth="2" />
         <circle cx="140" cy="93" r="2" fill="#60a5fa" />
+      </> : type === 'hub' || type === 'wlc' ? <>
+        <path d="M16 50L33 32H136L146 50V85H16Z" fill="#36485a" stroke="#8fa2b2"/>
+        <path d="M16 50H146" stroke="#9baabb"/>
+        {Array.from({ length: type === 'hub' ? 4 : 1 }, (_,i) => <rect key={i} x={25+i*18} y="61" width="14" height="11" fill="#172331" stroke="#9eacba"/>)}
+        <text x="103" y="70" fill={type === 'hub' ? '#fde047' : '#67e8f9'} fontSize="11" fontFamily="monospace">{type.toUpperCase()}</text>
       </> : type === 'server' ? <>
         <ellipse cx="80" cy="106" rx="49" ry="5" fill="#000" opacity="0.15" />
         <path d="M46 10L56 4H121V99L111 106H46V10Z" fill="#2a384c" stroke="#8a9db6" />
@@ -28,12 +33,12 @@ export default function NetworkDeviceArtwork({ type, ...props }) {
         <path d="M14 99H148V103H14V99Z" fill="#495b73" />
         <path d="M39 84H124M33 89H131M28 94H135" stroke="#4a5c73" strokeWidth="2" />
         <path d="M66 94H98L102 99H62L66 94Z" fill="#a6b4c7" />
-      </> : type === 'ap' ? <>
+      </> : (type === 'ap' || type === 'soho') ? <>
         <ellipse cx="80" cy="101" rx="57" ry="5" fill="#000" opacity="0.15" />
         <path d="M24 73L38 52H122L136 73V91H24V73Z" fill="#7e8ca2" stroke="#c2ccda" />
         <path d="M24 73H136V91H24V73Z" fill="#516179" stroke="#9dacbf" />
         <path d="M40 55V15M120 55V15" stroke="#a5b4c8" strokeWidth="5" strokeLinecap="round" />
-        <path d="M62 48Q80 33 98 48M68 55Q80 45 92 55M75 62Q80 58 85 62" stroke="#f472b6" strokeWidth="3" strokeLinecap="round" />
+        <path d="M62 48Q80 33 98 48M68 55Q80 45 92 55M75 62Q80 58 85 62" stroke={type === 'soho' ? '#34d399' : '#f472b6'} strokeWidth="3" strokeLinecap="round" />
         <circle cx="115" cy="81" r="2" fill="#f9a8d4" />
       </> : type === 'cloud' ? <>
         <ellipse cx="80" cy="101" rx="61" ry="5" fill="#000" opacity="0.15" />

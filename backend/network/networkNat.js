@@ -44,7 +44,7 @@ export function normalizeNat(type, config) {
     return { source: item.source, outside: item.outside, acl };
   });
   if (staticMappings.some(mapping => overload.some(rule => interfaces[rule.outside].ip === mapping.global))) fail('A static one-to-one mapping cannot share the same global address as PAT overload. Use another published address.');
-  if (!['router', 'firewall', 'cloud', 'l3switch'].includes(type) && (input.enabled || inside.length || outside.length || staticMappings.length || overload.length)) fail('NAT/PAT is available on routing devices only.');
+  if (!['router', 'firewall', 'cloud', 'l3switch', 'soho'].includes(type) && (input.enabled || inside.length || outside.length || staticMappings.length || overload.length)) fail('NAT/PAT is available on routing devices only.');
   if (input.enabled && (!inside.length || !outside.length)) fail('Enabled NAT requires at least one inside and one outside interface.');
   config.nat = { enabled: input.enabled ?? false, inside, outside, staticMappings, overload };
   return config;

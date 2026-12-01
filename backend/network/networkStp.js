@@ -43,9 +43,11 @@ export function getStpState(topology) {
       state.devices[device.id].vlans[vlan.id] = { vlan: vlan.id, priority, bridgeId: `${priority + vlan.id}.${mac}`, rootId: device.id, rootName: device.name, rootBridgeId: `${priority + vlan.id}.${mac}`, rootCost: 0, rootPort: null, isRoot: true, ports: [], errors: [] };
     }
     for (const port of Object.keys(device.config.interfaces)) {
-      if (!isSwitchport(device, port) && device.type !== 'ap') continue;
+      const repeater = device.type === 'hub';
+      const transparentLan = device.type === 'soho' && port.startsWith('lan');
+      if (!isSwitchport(device, port) && device.type !== 'ap' && !repeater && !transparentLan) continue;
       const settings = switchPort(device, port);
-      const vlans = switching ? (device.config.vlans || [{ id: 1 }]).filter(v => portCarriesVlan(device, port, v.id)).map(v => v.id) : [1];
+      const vlans = switching ? (device.config.vlans || [{ id: 1 }]).filter(v => portCarriesVlan(device, port, v.id)).map(v => v.id) : repeater ? [...new Set([0, ...topology.devices.flatMap(d => (d.config.vlans || []).map(v => v.id))])] : [1];
       for (const vlan of vlans) {
         const key = stpPortKey(device.id, port, vlan), cable = links.get(`${device.id}/${port}`);
         const remote = cable && (cable.from.deviceId === device.id && cable.from.portId === port ? cable.to : cable.from);
@@ -57,7 +59,7 @@ export function getStpState(topology) {
         const node = nodes.get(bridgeKey(device.id, vlan));
         if (node) { node.ports.push(record); state.devices[device.id].vlans[vlan].ports.push(record); }
         if (!live) continue;
-        const channel = { key, device, port, vlan, tag: switching && settings.mode === 'trunk' && settings.nativeVlan !== vlan ? vlan : null, record, node };
+        const channel = { key, device, port, vlan, tag: repeater ? vlan || null : switching && settings.mode === 'trunk' && settings.nativeVlan !== vlan ? vlan : null, record, node };
         channels.set(key, channel); parent.set(key, key);
         const wire = `${device.id}/${port}`;
         if (!byWire.has(wire)) byWire.set(wire, []);
@@ -74,7 +76,7 @@ export function getStpState(topology) {
   for (const cable of topology.cables) {
     for (const a of byWire.get(`${cable.from.deviceId}/${cable.from.portId}`) || []) for (const b of byWire.get(`${cable.to.deviceId}/${cable.to.portId}`) || []) {
       if (a.tag !== b.tag) continue;
-      if (a.vlan !== b.vlan) {
+      if (a.vlan !== b.vlan && a.device.type !== 'hub' && b.device.type !== 'hub') {
         const warning = `VLAN mismatch on ${a.device.name} ${a.port} and ${b.device.name} ${b.port}. Check access/native VLAN settings.`;
         if (!state.warnings.includes(warning)) state.warnings.push(warning);
         continue;

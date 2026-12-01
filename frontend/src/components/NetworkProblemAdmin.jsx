@@ -1,3 +1,4 @@
+import { isRoutingDevice } from '../utils/networkConfig';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Plus, ArrowLeft, ArrowUp, ArrowDown, Copy, Trash2, Pencil, Network, Eye, Save, Code2, Settings2, Search } from 'lucide-react';
 import { useConfirm } from '../context/ConfirmContext';
@@ -30,7 +31,7 @@ function ObjectiveEditor({ goals, devices, onChange }) {
   const patch = (index, change) => onChange(goals.map((goal, i) => i === index ? { ...goal, ...change } : goal));
   const optional = (index, key, value) => onChange(goals.map((goal, i) => { if (i !== index) return goal; const next = { ...goal }; if (value === '') delete next[key]; else next[key] = value; return next; }));
   const changeType = (index, type) => {
-    const candidate = devices.find(device => ['stpRoot', 'stpMode', 'stpPort', 'stpFailover'].includes(type) ? ['switch', 'l3switch'].includes(device.type) : type === 'subinterface' ? device.type === 'router' : type === 'ipRouting' ? device.type === 'l3switch' : ['vlan', 'switchport'].includes(type) ? ['switch', 'l3switch'].includes(device.type) : ['ospfNeighbor', 'ospfRoute', 'aclBinding', 'ipv6Routing', 'natRole', 'natStatic', 'natOverload'].includes(type) ? ['router', 'l3switch', 'cloud', 'firewall'].includes(device.type) : true);
+    const candidate = devices.find(device => ['stpRoot', 'stpMode', 'stpPort', 'stpFailover'].includes(type) ? ['switch', 'l3switch'].includes(device.type) : type === 'subinterface' ? device.type === 'router' : type === 'ipRouting' ? device.type === 'l3switch' : ['vlan', 'switchport'].includes(type) ? ['switch', 'l3switch'].includes(device.type) : ['ospfNeighbor', 'ospfRoute', 'aclBinding', 'ipv6Routing', 'natRole', 'natStatic', 'natOverload'].includes(type) ? isRoutingDevice(device.type) : true);
     const device = candidate?.id || devices[0]?.id || '';
     const defaults = {
       stpRoot: { device, vlan: 10 },
@@ -43,7 +44,7 @@ function ObjectiveEditor({ goals, devices, onChange }) {
       gateway6: { device, value: '2001:db8:1::1' },
       ipv6Routing: { device, enabled: true },
       traffic: { source: device, target: '192.168.1.20', protocol: 'tcp', destinationPort: 80, expected: true },
-      ospfNeighbor: { device, peer: devices.find(d => d.id !== device && ['router', 'l3switch', 'cloud', 'firewall'].includes(d.type))?.id || '', expected: true },
+      ospfNeighbor: { device, peer: devices.find(d => d.id !== device && isRoutingDevice(d.type))?.id || '', expected: true },
       ospfRoute: { device, destination: '192.168.2.0/24' },
       staticRoute: { device, destination: '2001:db8:2::/64' },
       aclBinding: { device, port: 'eth0', family: 4, direction: 'in', name: 'ACL1' },

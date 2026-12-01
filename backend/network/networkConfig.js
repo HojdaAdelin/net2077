@@ -5,10 +5,10 @@ export * from './networkAddressing.js';
 export { normalizeAdvancedConfig, canonicalArea } from './networkAdvancedConfig.js';
 export { ACL_PROTOCOLS, normalizeAcl, validTransportPort } from './networkAcl.js';
 
-export const isRoutingDevice = type => ['router', 'l3switch', 'cloud', 'firewall'].includes(type);
-export const isBridgeDevice = type => ['switch', 'ap'].includes(type);
-export const hasWireless = type => ['laptop', 'ap'].includes(type);
-export const interfaceNames = (type, ports) => hasWireless(type) ? [...ports, 'wlan0'] : ports;
+export const isRoutingDevice = type => ['router', 'l3switch', 'cloud', 'firewall', 'soho'].includes(type);
+export const isBridgeDevice = type => ['switch', 'ap', 'hub'].includes(type);
+export const hasWireless = type => ['laptop', 'ap', 'soho'].includes(type);
+export const interfaceNames = (type, ports) => type === 'soho' ? [...ports, 'lan', 'wlan0'] : hasWireless(type) ? [...ports, 'wlan0'] : ports;
 
 export function ipv4(value) {
   if (typeof value !== 'string' || !/^\d{1,3}(\.\d{1,3}){3}$/.test(value)) return null;
@@ -46,12 +46,13 @@ export function parseCIDR(value) {
 
 export function defaultDeviceConfig(type, ports) {
   return normalizeAdvancedConfig(type, normalizeVlanSettings(type, ports, {
-    interfaces: Object.fromEntries(interfaceNames(type, ports).map(port => [port, { enabled: true, ip: '', mask: '255.255.255.0' }])),
+    interfaces: Object.fromEntries(interfaceNames(type, ports).map(port => [port, { enabled: true, ip: type === 'soho' && port === 'lan' ? '192.168.1.1' : '', mask: '255.255.255.0' }])),
     gateway: '', dns: '', routes: [],
-    wireless: { enabled: true, ssid: type === 'ap' ? 'NET2077' : '', password: '' },
+    wireless: { enabled: true, ssid: ['ap','soho'].includes(type) ? 'NET2077' : '', password: '', ...(type === 'ap' && { controller: '' }) },
+    ...(type === 'wlc' && { wlans: [] }),
     firewall: { icmp: true, icmpv6: true, dns: true, http: true, dhcp: true },
     services: {
-      dhcp: { enabled: false, start: '192.168.1.100', end: '192.168.1.150', mask: '255.255.255.0', gateway: '192.168.1.1', dns: '' },
+      dhcp: { enabled: type === 'soho', start: '192.168.1.100', end: '192.168.1.150', mask: '255.255.255.0', gateway: '192.168.1.1', dns: '' },
       dns: { enabled: false, records: [] },
       http: { enabled: false, title: 'Welcome to the lab', body: 'This page is served by your simulated HTTP server.' },
     },
@@ -99,7 +100,17 @@ export function validateDeviceSettings(type, ports, input) {
     if (Object.values(allInterfaces).some(item => item.ip === route.nextHop)) fail('A route next hop must be another device, not this device.');
   }
   if (config.wireless.ssid.length > 32 || config.wireless.password.length > 63) fail('Use at most 32 characters for the SSID and 63 for the Wi-Fi password.');
-  if (type === 'server') {
+  if (type === 'wlc') {
+    if (!Array.isArray(config.wlans) || config.wlans.length > 16) fail('Use up to 16 WLAN profiles.');
+    const seen = new Set();
+    for (const profile of config.wlans) {
+      if (!profile || typeof profile.ssid !== 'string' || !profile.ssid.trim() || profile.ssid.length > 32 || seen.has(profile.ssid)) fail('Each WLAN needs a unique SSID of 1?32 characters.');
+      if (typeof profile.password !== 'string' || profile.password.length > 63 || !Number.isInteger(profile.vlan) || profile.vlan < 1 || profile.vlan > 4094) fail('Choose a VLAN between 1 and 4094 and a password of up to 63 characters.');
+      seen.add(profile.ssid);
+    }
+  }
+  if (type === 'soho' && Object.entries(config.interfaces).some(([port, iface]) => !['wan', 'lan'].includes(port) && (iface.ip || iface.ipv6))) fail('Configure LAN addressing on the shared lan interface.');
+  if (type === 'server' || type === 'soho') {
     const pool = config.services.dhcp;
     if (pool.enabled) {
       for (const field of ['start', 'end']) validIP(pool[field], `DHCP ${field}`, false);

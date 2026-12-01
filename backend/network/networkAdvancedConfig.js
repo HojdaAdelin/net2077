@@ -14,7 +14,7 @@ export function canonicalArea(value) {
 }
 
 export function normalizeAdvancedConfig(type, config) {
-  const routing = ['router', 'l3switch', 'firewall', 'cloud'].includes(type);
+  const routing = ['router', 'l3switch', 'firewall', 'cloud', 'soho'].includes(type);
   config.gateway6 ??= '';
   if (typeof config.gateway6 !== 'string' || (config.gateway6 && !validUnicast6(config.gateway6))) fail('Enter a unicast IPv6 gateway or leave it empty.');
   if (config.gateway6) config.gateway6 = formatIPv6(parseAddress(config.gateway6).number);

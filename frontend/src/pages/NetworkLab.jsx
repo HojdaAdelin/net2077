@@ -21,7 +21,7 @@ import '../styles/NetworkLab.css';
 
 const DEVICE_GROUPS = [
   { label: 'End devices', types: ['pc', 'laptop'] },
-  { label: 'Network devices', types: ['switch', 'router', 'l3switch', 'ap', 'firewall', 'cloud'] },
+  { label: 'Network devices', types: ['switch', 'router', 'l3switch', 'ap', 'firewall', 'cloud', 'wlc', 'soho', 'hub'] },
   { label: 'Services', types: ['server'] },
 ];
 
@@ -141,7 +141,7 @@ export function NetworkWorkspace({ initialTopology, problem, onTopologyChange, e
       x = center.x + Math.cos(angle) * distance;
       y = center.y + Math.sin(angle) * distance;
     }
-    const number = topology.counts[type] + 1;
+    const number = (topology.counts[type] || 0) + 1;
     dispatch({ type: 'add', deviceType: type, x, y });
     setSelected({ kind: 'device', id: `${type}-${number}` });
     setInspectorTab('device');
@@ -156,10 +156,10 @@ export function NetworkWorkspace({ initialTopology, problem, onTopologyChange, e
   const choosePort = endpoint => {
     if (!cablesEditable) { setMessage('The connections are locked for this problem.'); return; }
     const device = topology.devices.find(item => item.id === endpoint.deviceId);
-    if (source && samePort(source, endpoint)) { setSource(null); setMessage('Cable cancelled.'); return; }
+    if (source && samePort(source, endpoint)) { setSource(null); setTool('select'); setMessage('Cable cancelled.'); return; }
     if (portInUse(topology, endpoint)) { setMessage('This port already has a cable. Select the cable to remove it.'); return; }
-    setTool('cable');
     if (!source) {
+      setTool('cable');
       setSource(endpoint);
       setCursor(portPosition(device, endpoint.portId));
       setMessage(`${device.name} / ${endpoint.portId} selected. Choose a port on another device.`);
@@ -170,7 +170,8 @@ export function NetworkWorkspace({ initialTopology, problem, onTopologyChange, e
     dispatch({ type: 'connect', from: source, to: endpoint });
     setSelected({ kind: 'cable', id: `cable-${topology.nextCable}` });
     setSource(null);
-    setMessage('Cable connected. Choose two more ports to add another connection.');
+    setTool('select');
+    setMessage('Cable connected. Drag a device to move it or choose a port to start another cable.');
   };
 
   const removeSelected = () => {
@@ -353,7 +354,7 @@ export function NetworkWorkspace({ initialTopology, problem, onTopologyChange, e
         </aside>
       </div>
       {configurationGuide && <NetworkDeviceSettings key={`course-${courseLesson.id}-${guideRequest}`} device={configurationGuide.device} lessonGuide={configurationGuide} onClose={() => setConfigurationGuide(null)} />}
-      {settingsDevice && <NetworkDeviceSettings key={settingsDevice.id} device={settingsDevice} onClose={() => setSettingsDeviceId(null)} onApply={settings => { dispatch({ type: 'configure', id: settingsDevice.id, settings }); setMessage(`${settings.name} configured for this session.`); }} />}
+      {settingsDevice && <NetworkDeviceSettings key={settingsDevice.id} device={settingsDevice} topology={topology} onClose={() => setSettingsDeviceId(null)} onApply={settings => { dispatch({ type: 'configure', id: settingsDevice.id, settings }); setMessage(`${settings.name} configured for this session.`); }} />}
       {addressTableOpen && <NetworkAddressTable topology={topology} editable={editable} onClose={() => setAddressTableOpen(false)} onSelect={id => {
         const device = topology.devices.find(item => item.id === id);
         if (!device) return;

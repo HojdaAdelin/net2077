@@ -340,7 +340,6 @@ export default function Navbar() {
           </div>
           
           <Link to="/season" className="nav-season-link" onClick={closeMobileMenu}>
-            <Zap size={14} className="nav-season-icon" />
             Season
             <SeasonRewardBadge />
           </Link>

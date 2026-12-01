@@ -34,17 +34,31 @@ export function vlanLayer2Domain(topology, origin, wireless = [], stp = getStpSt
       byVlan.get(key).push(channel);
     }
   };
+  const tags = new Set([1]);
+  if (topology.devices.some(d => d.type === 'hub')) {
+    for (const d of topology.devices) {
+      for (const v of d.config.vlans || []) tags.add(v.id);
+      for (const s of d.config.subinterfaces || []) tags.add(s.vlan);
+    }
+    for (const link of wireless) if (link.vlan) tags.add(link.vlan);
+  }
   for (const device of topology.devices) {
     for (const port of Object.keys(device.config.interfaces)) {
       if (!interfaceEnabled(device, port)) continue;
-      if (isSwitchport(device, port)) {
+      if (device.type === 'hub') {
+        addChannel(device, port, 0, null, port, true);
+        for (const tag of tags) addChannel(device, port, tag, tag, port, true);
+      } else if (device.type === 'ap' && device.config.wireless.controller) {
+        const vlans = new Set([1, ...wireless.filter(link => link.to.deviceId === device.id).map(link => link.vlan)]);
+        for (const vlan of vlans) addChannel(device, port, vlan, port === 'eth0' && vlan !== 1 ? vlan : null, port, true);
+      } else if (isSwitchport(device, port)) {
         const settings = switchPort(device, port);
         for (const vlan of device.config.vlans || [{ id: 1 }]) {
           if (portCarriesVlan(device, port, vlan.id) && stpPortForwards(stp, device.id, port, vlan.id)) addChannel(device, port, vlan.id,
             settings.mode === 'trunk' && settings.nativeVlan !== vlan.id ? vlan.id : null, port, true);
         }
       } else {
-        addChannel(device, port, 1, null, port, device.type === 'ap');
+        addChannel(device, port, 1, null, port, device.type === 'ap' || device.type === 'soho' && port !== 'wan');
       }
     }
     for (const iface of device.config.subinterfaces || []) {
@@ -67,7 +81,7 @@ export function vlanLayer2Domain(topology, origin, wireless = [], stp = getStpSt
   for (const cable of [...topology.cables, ...wireless]) {
     for (const from of byWire.get(endpointKey(cable.from)) || []) {
       for (const to of byWire.get(endpointKey(cable.to)) || []) {
-        if (from.tag !== to.tag) continue;
+        if (from.tag !== to.tag || cable.vlan && to.vlan !== cable.vlan) continue;
         physicalEdges.push([from, to]);
         addEdge(from, to, cable.id); addEdge(to, from, cable.id);
       }

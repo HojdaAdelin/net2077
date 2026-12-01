@@ -1,6 +1,9 @@
 import { defaultDeviceConfig, validateDeviceSettings } from './networkConfig.js';
 
 export const DEVICE_TYPES = {
+  wlc: { label: 'WLAN Controller', ports: ['eth0'], color: '#67e8f9' },
+  soho: { label: 'SOHO Router', ports: ['wan', 'lan1', 'lan2', 'lan3', 'lan4'], color: '#34d399' },
+  hub: { label: 'Ethernet Hub', ports: ['eth0', 'eth1', 'eth2', 'eth3'], color: '#eab308' },
   pc: { label: 'PC', ports: ['eth0'], color: '#60a5fa' },
   switch: { label: 'Switch', ports: Array.from({ length: 8 }, (_, index) => `eth${index}`), color: '#a78bfa' },
   router: { label: 'Router', ports: ['eth0', 'eth1', 'eth2', 'eth3'], color: '#2dd4bf' },
@@ -28,7 +31,7 @@ export function connectionError(topology, from, to) {
 export function topologyReducer(state, action) {
   if (action.type === 'add') {
     if (!DEVICE_TYPES[action.deviceType] || !Number.isFinite(action.x) || !Number.isFinite(action.y)) return state;
-    const number = state.counts[action.deviceType] + 1;
+    const number = (state.counts[action.deviceType] || 0) + 1;
     const device = { id: `${action.deviceType}-${number}`, type: action.deviceType,
       name: `${DEVICE_TYPES[action.deviceType].label}-${String(number).padStart(2, '0')}`,
       config: defaultDeviceConfig(action.deviceType, DEVICE_TYPES[action.deviceType].ports),

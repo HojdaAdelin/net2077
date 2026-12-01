@@ -34,11 +34,14 @@ export default function NetworkInspector({ topology, wifiLinks, device, cable, r
     <div className="nl-inspector-section-heading"><h4>Interfaces</h4><span>{Object.keys(allDeviceInterfaces(device)).length}</span></div>
     <div className="nl-interface-cards">{Object.entries(allDeviceInterfaces(device)).map(([port, iface]) => {
       const wireless = port === 'wlan0';
-      const linked = iface.kind === 'svi' ? sviOperational(topology, device, iface.vlan) : wireless ? wifiLinks.some(link => link.from.deviceId === device.id || link.to.deviceId === device.id) : portInUse(topology, { deviceId: device.id, portId: iface.parent || port });
+      const sharedLan = device.type === 'soho' && port === 'lan';
+      const hasLanLink = sharedLan && (wifiLinks.some(link => link.to.deviceId === device.id) ||
+        DEVICE_TYPES.soho.ports.some(portId => portId !== 'wan' && interfaceEnabled(device, portId) && portInUse(topology, { deviceId: device.id, portId })));
+      const linked = hasLanLink || (iface.kind === 'svi' ? sviOperational(topology, device, iface.vlan) : wireless ? wifiLinks.some(link => link.from.deviceId === device.id || link.to.deviceId === device.id) : portInUse(topology, { deviceId: device.id, portId: iface.parent || port }));
       const enabled = interfaceEnabled(device, port);
       const switching = isSwitchport(device, port), settings = switching ? switchPort(device, port) : null;
       const status = !enabled ? 'Disabled' : linked ? 'Connected' : 'Not connected';
-      return <div key={port} className="nl-interface-card"><div><strong>{port}</strong><span className={`nl-interface-state ${enabled && linked ? 'is-up' : ''}`}><i />{status}</span></div><p>{!enabled ? 'Interface is turned off' : switching || isBridgeDevice(device.type) ? 'Layer 2 · bridges traffic' : iface.ip ? `${iface.ip} · ${iface.mask}` : 'No IPv4 address configured'}</p>
+      return <div key={port} className="nl-interface-card"><div><strong>{port}</strong><span className={`nl-interface-state ${enabled && linked ? 'is-up' : ''}`}><i />{status}</span></div><p>{!enabled ? 'Interface is turned off' : device.type === 'hub' ? 'Layer 1 repeater' : device.type === 'soho' && !['wan', 'lan'].includes(port) ? 'Shared LAN' : switching || isBridgeDevice(device.type) ? 'Layer 2 · bridges traffic' : iface.ip ? `${iface.ip} · ${iface.mask}` : 'No IPv4 address configured'}</p>
         {spanningTree.ports[stpPortKey(device.id, port, stpVlan)] && (() => { const state = spanningTree.ports[stpPortKey(device.id, port, stpVlan)]; return <p className={`nl-stp-port-state${['blocking', 'discarding'].includes(state.state) ? ' is-blocked' : ''}`} title={state.reason}>VLAN {stpVlan}: {state.role} / {state.state}</p>; })()}
         {iface.ipv6 && <p>{iface.ipv6}/{iface.prefix6}</p>}
         {['aclIn', 'aclOut', 'acl6In', 'acl6Out'].filter(key => iface[key]).map(key => <p key={key}>{key}: {iface[key]}</p>)}

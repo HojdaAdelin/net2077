@@ -1,6 +1,6 @@
 import { parseAddress, sameAddress, validUnicast6, validPrefix6, parseNetwork, networkFor } from './networkAddressing.js';
 import { DEVICE_TYPES, emptyTopology, connectionError } from './networkTopology.js';
-import { defaultDeviceConfig, validateDeviceSettings, ipv4, maskPrefix, allDeviceInterfaces, validInterfaceName, validVlanId, parseVlanList, switchPort, isSwitchDevice, interfaceProtocolFields } from './networkConfig.js';
+import { defaultDeviceConfig, validateDeviceSettings, isRoutingDevice, ipv4, maskPrefix, allDeviceInterfaces, validInterfaceName, validVlanId, parseVlanList, switchPort, isSwitchDevice, interfaceProtocolFields } from './networkConfig.js';
 import { getOspfState, testConnectivity, simulatePing, simulateHTTP, resolveHostname, requestDHCP } from './networkSimulation.js';
 import { natRole } from './networkNat.js';
 import { getStpState } from './networkStp.js';
@@ -17,10 +17,10 @@ function deviceConfig(type, input = {}) {
   const result = defaultDeviceConfig(type, DEVICE_TYPES[type].ports);
   for (const port of Object.keys(result.interfaces)) {
     const data = input.interfaces?.[port] || {};
-    result.interfaces[port] = { enabled: boolean(data.enabled, true), ip: data.ip ?? '', mask: data.mask ?? '255.255.255.0', ...interfaceProtocolFields(data) };
+    result.interfaces[port] = { enabled: boolean(data.enabled, true), ip: data.ip ?? result.interfaces[port].ip, mask: data.mask ?? '255.255.255.0', ...interfaceProtocolFields(data) };
   }
   for (const key of ['gateway', 'dns']) result[key] = input[key] ?? result[key];
-  for (const key of ['vlans', 'switchports', 'subinterfaces', 'svis', 'ipRouting', 'gateway6', 'routes6', 'ipv6Routing', 'acls', 'ospf', 'nat', 'stp']) {
+  for (const key of ['vlans', 'switchports', 'subinterfaces', 'svis', 'ipRouting', 'gateway6', 'routes6', 'ipv6Routing', 'acls', 'ospf', 'nat', 'stp', ...(type === 'wlc' ? ['wlans'] : [])]) {
     if (input[key] !== undefined) result[key] = structuredClone(input[key]);
   }
   result.routes = (input.routes ?? []).map(route => ({ destination: route.destination, nextHop: route.nextHop, port: route.port }));
@@ -171,7 +171,7 @@ export function normalizeProblem(input) {
       }
     } else if (['natRole', 'natStatic', 'natOverload'].includes(goal.type)) {
       const target = device(goal.device); result.device = goal.device;
-      if (!['router', 'l3switch', 'cloud', 'firewall'].includes(target.type)) fail('NAT objectives require a routing device.');
+      if (!isRoutingDevice(target.type)) fail('NAT objectives require a routing device.');
       if (goal.type === 'natRole') {
         result.port = getPort(goal.device, goal.port);
         if (!['inside', 'outside'].includes(goal.role)) fail('NAT role must be inside or outside.');
@@ -187,10 +187,10 @@ export function normalizeProblem(input) {
       if (!validUnicast6(goal.value)) fail('Invalid IPv6 gateway objective.'); result.value = goal.value;
     } else if (['ospfNeighbor', 'ospfRoute', 'staticRoute', 'aclBinding', 'ipv6Routing'].includes(goal.type)) {
       const target = device(goal.device); result.device = goal.device;
-      if (!['router', 'l3switch', 'cloud', 'firewall'].includes(target.type) && goal.type !== 'staticRoute') fail('This objective requires a routing device.');
+      if (!isRoutingDevice(target.type) && goal.type !== 'staticRoute') fail('This objective requires a routing device.');
       if (goal.type === 'ipv6Routing') result.enabled = boolean(goal.enabled, true);
       if (goal.type === 'ospfNeighbor') {
-        if (goal.peer === goal.device || !['router', 'l3switch', 'cloud', 'firewall'].includes(device(goal.peer).type)) fail('Choose another routing device as the OSPF neighbor.');
+        if (goal.peer === goal.device || !isRoutingDevice(device(goal.peer).type)) fail('Choose another routing device as the OSPF neighbor.');
         result.peer = goal.peer; result.expected = boolean(goal.expected, true);
       }
       if (['ospfRoute', 'staticRoute'].includes(goal.type)) {
