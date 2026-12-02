@@ -51,7 +51,6 @@
 .tour-links a:focus-visible { outline:2px solid var(--tone); outline-offset:3px; }
 .tour-console { border:1px solid var(--border); border-radius:16px; background:radial-gradient(ellipse at 100% 0,color-mix(in srgb,var(--tone) 10%,transparent),transparent 65%),var(--bg-card); padding:clamp(18px,3vw,36px); }
 .tour-console .fd-demo { max-width:none; --fd-accent:color-mix(in srgb,var(--tone) 72%,var(--text-primary)); }
-.tour-console .fd-label { margin-bottom:10px; }
 .tour-console .fd-heading { margin-bottom:18px; }
 @media(min-width:860px) and (min-height:740px) and (prefers-reduced-motion:no-preference) {
  .tour { height:260vh; }

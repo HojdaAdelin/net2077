@@ -1,6 +1,6 @@
 ﻿import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Monitor, Router, Server, Send, Terminal, Network, Cpu } from 'lucide-react';
+import { ArrowRight, Monitor, Router, Server, Send } from 'lucide-react';
 import { simulatePing } from '../utils/networkSimulation';
 import { demoNetwork, formatDemoPermissions } from '../utils/featureDemoLogic';
 import './FeatureDemos.css';
@@ -10,7 +10,6 @@ function LinuxDemo() {
   const { octal, symbolic } = formatDemoPermissions(permissions);
   const toggle = (index, bit) => setPermissions(previous => previous.map((value, i) => i === index ? value ^ bit : value));
   return <div className="fd-demo fd-linux">
-    <div className="fd-label"><Terminal size={14} /><span>01 / FILE PERMISSIONS</span></div>
     <h3 className="fd-heading">Who gets access?</h3>
     <div className="fd-terminal"><span className="fd-terminal-path">student@net2077:~</span><code><span>$</span> chmod <b>{octal}</b> project/</code><div className="fd-ls"><code>d{symbolic}</code><span>project/</span></div></div>
     <div className="fd-permissions">{['Owner', 'Group', 'Others'].map((label, index) => <div className="fd-permission-group" key={label}><span>{label}</span><div role="group" aria-label={`${label} permissions`}>{[[4, 'r', 'read'], [2, 'w', 'write'], [1, 'x', 'execute']].map(([bit, letter, name]) => <button type="button" key={bit} aria-label={`${label}: ${name}`} aria-pressed={Boolean(permissions[index] & bit)} onClick={() => toggle(index, bit)}>{letter}</button>)}</div><small>{permissions[index]}</small></div>)}</div>
@@ -27,7 +26,6 @@ function NetworkDemo({ reducedMotion }) {
     setAttempt(value => value + 1);
   };
   return <div className={`fd-demo fd-network${result ? result.ok ? ' is-connected' : ' is-blocked' : ''}`}>
-    <div className="fd-label"><Network size={14} /><span>02 / DEFAULT GATEWAY</span></div>
     <h3 className="fd-heading">Why no reply?</h3>
     <div className="fd-network-diagram">
       <svg viewBox="0 0 360 125" fill="none" aria-hidden="true"><path className="fd-network-wire" d="M64 46H166M194 46H296" />{result?.ok && !reducedMotion && <circle key={attempt} r="3" className="fd-packet"><animateMotion dur="1.2s" path="M64 46H296" repeatCount="1" fill="freeze" /></circle>}</svg>
@@ -42,7 +40,6 @@ function NetworkDemo({ reducedMotion }) {
 function EmbeddedDemo() {
   const [high, setHigh] = useState(false);
   return <div className={`fd-demo fd-embedded${high ? ' is-high' : ''}`}>
-    <div className="fd-label"><Cpu size={14} /><span>03 / DIGITAL OUTPUT</span></div>
     <h3 className="fd-heading">Set the pin. Check the LED.</h3>
     <div className="fd-circuit" role="img" aria-label={`Arduino Uno digital pin 13 is ${high ? 'HIGH; the LED is on' : 'LOW; the LED is off'}`}>
       <svg viewBox="0 0 400 140" fill="none" aria-hidden="true">
