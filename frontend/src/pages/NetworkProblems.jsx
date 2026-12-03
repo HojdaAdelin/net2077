@@ -105,16 +105,24 @@ export function NetworkProblem() {
   if (loading) return <NetworkLabLoading view="problem" />;
   if (!data || error && !context.current) return <div className="nlp-page"><Link to="/network-lab/problems" className="nlp-back"><ArrowLeft size={15} />All problems</Link><p className="nlp-error" role="alert">{error || 'Problem not found.'}</p></div>;
   const { problem } = data;
-  return <div className="nlp-page nlp-problem-page">
-    <button className="nlp-back" type="button" onClick={leave} disabled={busy}><ArrowLeft size={15} />All problems</button>
-    <header className="nlp-problem-heading"><div><div className="nlp-problem-badges"><span className={`nlp-difficulty ${problem.difficulty}`}>{problem.difficulty}</span><span className="nlp-xp"><Zap size={14} />{problem.xp} XP</span>{data.solved && <span className="nlp-completed"><CheckCircle2 size={14} />Completed</span>}{!problem.published && <span className="nlp-badge">Draft preview · no XP</span>}</div><h1>{problem.title}</h1><p>{problem.summary}</p></div><div className="nlp-problem-actions"><span className="nlp-save-status"><Save size={13} />{saveStatus}</span>{saveStatus === 'Save failed' && <button type="button" className="nlp-button" onClick={() => void save().catch(() => {})} disabled={busy}>Retry save</button>}<button type="button" className="nlp-button" onClick={reset} disabled={busy}><RotateCcw size={14} />Reset</button><button type="button" className="nlp-button primary" onClick={check} disabled={busy}><CheckCircle2 size={15} />{busy ? 'Please wait…' : 'Check objectives'}</button></div></header>
-    <section className="nlp-brief"><div className="nlp-instructions"><h2>Your mission</h2><p>{problem.description}</p>{problem.hints.length > 0 && <details><summary><Lightbulb size={14} />Need a hint?</summary><ul>{problem.hints.map((hint, index) => <li key={index}>{hint}</li>)}</ul></details>}</div><div className="nlp-objectives"><div className="nlp-objectives-heading"><h2>Objectives</h2><span>{result?.objectives.filter(goal => goal.passed).length || 0} / {problem.objectives.length}</span></div>{problem.objectives.map(goal => {
+  const renderObjectives = (inDialog = false) => <div className="nlp-objectives"><div className="nlp-objectives-heading">{!inDialog && <h2>Objectives</h2>}<span>{result?.objectives.filter(goal => goal.passed).length || 0} / {problem.objectives.length}</span></div>{problem.objectives.map(goal => {
       const checked = result?.objectives.find(item => item.id === goal.id);
       return <div className={`nlp-objective${checked?.passed ? ' is-complete' : ''}`} key={goal.id}>{checked?.passed ? <CheckCircle2 size={16} /> : <Circle size={16} />}<div><span>{goal.label}</span>{checked && !checked.passed && <small>{checked.detail}</small>}</div></div>;
-    })}</div></section>
+    })}</div>;
+  const feedback = <>
     {error && <p className="nlp-error" role="alert">{error}</p>}
     {result?.completed && <div className="nlp-success" role="status"><CheckCircle2 size={22} /><div><strong>{result.preview ? 'Preview completed successfully' : 'Lab completed!'}</strong><p>{result.preview ? 'Publish this problem to enable XP rewards.' : result.alreadySolved ? 'You have already earned XP for this problem. You can keep practicing.' : `+${result.xpGained} XP earned. Your competitive season and active Season Pass progress have been updated.`}</p></div></div>}
     {result?.dailyBonusXp > 0 && <div className="nlp-success" role="status"><Zap size={20} /><div><strong>Daily Challenge complete</strong><p>+{result.dailyBonusXp} XP and +1 point earned</p></div></div>}
-    <div inert={busy ? '' : undefined} aria-busy={busy}><NetworkWorkspace key={`${problem._id}-${resetKey}`} initialTopology={data.attempt.topology} problem={problem} onTopologyChange={changed} embedded /></div>
+  </>;
+  return <div className="nlp-page nlp-problem-page">
+    <button className="nlp-back" type="button" onClick={leave} disabled={busy}><ArrowLeft size={15} />All problems</button>
+    <header className="nlp-problem-heading"><div><div className="nlp-problem-badges"><span className={`nlp-difficulty ${problem.difficulty}`}>{problem.difficulty}</span><span className="nlp-xp"><Zap size={14} />{problem.xp} XP</span>{data.solved && <span className="nlp-completed"><CheckCircle2 size={14} />Completed</span>}{!problem.published && <span className="nlp-badge">Draft preview · no XP</span>}</div><h1>{problem.title}</h1><p>{problem.summary}</p></div><div className="nlp-problem-actions"><span className="nlp-save-status"><Save size={13} />{saveStatus}</span>{saveStatus === 'Save failed' && <button type="button" className="nlp-button" onClick={() => void save().catch(() => {})} disabled={busy}>Retry save</button>}<button type="button" className="nlp-button" onClick={reset} disabled={busy}><RotateCcw size={14} />Reset</button><button type="button" className="nlp-button primary" onClick={check} disabled={busy}><CheckCircle2 size={15} />{busy ? 'Please wait…' : 'Check objectives'}</button></div></header>
+    <section className="nlp-brief"><div className="nlp-instructions"><h2>Your mission</h2><p>{problem.description}</p>{problem.hints.length > 0 && <details><summary><Lightbulb size={14} />Need a hint?</summary><ul>{problem.hints.map((hint, index) => <li key={index}>{hint}</li>)}</ul></details>}</div>{renderObjectives()}</section>
+    {feedback}
+    <NetworkWorkspace key={`${problem._id}-${resetKey}`} initialTopology={data.attempt.topology} problem={problem} onTopologyChange={changed} embedded busy={busy} objectives={<>
+      {renderObjectives(true)}
+      {feedback}
+      <button type="button" className="nlp-button primary nlp-objectives-check" onClick={check} disabled={busy}><CheckCircle2 size={15} />{busy ? 'Checking…' : 'Check objectives'}</button>
+    </>} />
   </div>;
 }

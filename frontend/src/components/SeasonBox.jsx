@@ -55,6 +55,15 @@ const STRIP_N = 40;
 const WIN_IDX = 28;
 const COUNTS  = [1, 2, 3, 5];
 
+export function SeasonBoxLoadingControls({ label }) {
+  return <div className="season-box-footer" role="status" aria-label={label}>
+    <div className="sb-count-selector" aria-hidden="true">
+      {COUNTS.map(count => <span key={count} className="sb-skeleton sb-skeleton-count" />)}
+    </div>
+    <span className="sb-skeleton sb-skeleton-button" aria-hidden="true" />
+  </div>;
+}
+
 // Sorted from most common to rarest (by chance descending)
 function chancePercent(prize) {
   return Number((prize.chance ?? (prize.max - prize.min + 1) / 100).toFixed(2));
@@ -288,7 +297,7 @@ export default function SeasonBox({ box, compact = false, busy = false, onOpenin
           title="Click to see possible rewards"
         />
 
-        <div className="season-box-footer">
+        {loadingPrizes ? <SeasonBoxLoadingControls label="Loading prizes" /> : <div className="season-box-footer">
 
           <div className="sb-count-selector">
             {COUNTS.map(n => (
@@ -317,15 +326,12 @@ export default function SeasonBox({ box, compact = false, busy = false, onOpenin
             )}
           </button>
 
-          {!canOpen && !spinning && prizes.length === 0 && !error && !prizesError && loadingPrizes && (
-            <p className="season-box-insufficient">Loading prizes...</p>
-          )}
           {!canOpen && !spinning && prizes.length > 0 && (userGold ?? 0) < totalCost && (
             <p className="season-box-insufficient">
               Need {totalCost} gold (have {userGold ?? 0})
             </p>
           )}
-        </div>
+        </div>}
       </div>
 
       {showReel && (

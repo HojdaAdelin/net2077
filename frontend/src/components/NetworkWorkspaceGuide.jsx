@@ -95,6 +95,7 @@ export default function NetworkWorkspaceGuide({ libraryRef, toolbarRef, canvasRe
   const next = () => { if (index === steps.length - 1) { onComplete?.(); onClose(); } else setIndex(value => value + 1); };
   const highlight = position?.highlight;
   return <dialog ref={dialogRef} className="nl-guide-dialog" aria-labelledby={`${id}-title`} aria-describedby={`${id}-description`}
+    onClick={event => { if (!cardRef.current?.contains(event.target)) onClose(); }}
     onCancel={event => { event.preventDefault(); event.stopPropagation(); onClose(); }} onKeyDown={event => {
       if (event.key === 'ArrowRight') { event.preventDefault(); event.stopPropagation(); next(); }
       if (event.key === 'ArrowLeft') { event.preventDefault(); event.stopPropagation(); setIndex(value => Math.max(0, value - 1)); }

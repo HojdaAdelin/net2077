@@ -1,3 +1,4 @@
+import { isDialogBackdropClick } from '../utils/dialogBackdrop';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Monitor, X } from 'lucide-react';
 import { lockModalScroll } from '../utils/modalScrollLock';
@@ -33,7 +34,7 @@ export default function NetworkCourseScreenNotice() {
   };
 
   if (!open) return null;
-  return <dialog ref={dialogRef} className="nc-screen-notice" aria-labelledby="nc-screen-notice-title" aria-describedby="nc-screen-notice-description" onCancel={event => { event.preventDefault(); dismiss(); }}>
+  return <dialog ref={dialogRef} className="nc-screen-notice" onClick={event => { if (isDialogBackdropClick(event)) dismiss(); }} aria-labelledby="nc-screen-notice-title" aria-describedby="nc-screen-notice-description" onCancel={event => { event.preventDefault(); dismiss(); }}>
     <div className="nc-screen-notice-top"><span><Monitor size={23} /></span><button type="button" aria-label="Close screen recommendation" onClick={dismiss}><X size={19} /></button></div>
     <span className="nc-kicker">BEFORE YOU START</span>
     <h2 id="nc-screen-notice-title">Best experienced<br />on a larger screen.</h2>

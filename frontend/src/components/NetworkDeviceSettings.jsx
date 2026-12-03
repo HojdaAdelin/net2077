@@ -1,3 +1,4 @@
+import { isDialogBackdropClick } from '../utils/dialogBackdrop';
 import { useEffect, useRef, useState } from 'react';
 import { X, Plus, Trash2 } from 'lucide-react';
 import NetworkWorkspaceGuide from './NetworkWorkspaceGuide';
@@ -50,7 +51,7 @@ export default function NetworkDeviceSettings({ device, topology, onApply, onClo
   };
 
   return (
-    <dialog ref={dialogRef} className="nl-settings-dialog" aria-labelledby="nl-settings-title" onCancel={event => { event.preventDefault(); onClose(); }}>
+    <dialog ref={dialogRef} className="nl-settings-dialog" onClick={event => { if (isDialogBackdropClick(event)) onClose(); }} aria-labelledby="nl-settings-title" onCancel={event => { event.preventDefault(); onClose(); }}>
       <form onSubmit={submit}>
         <div className="nl-settings-header"><div><span>{lessonGuide ? `LESSON ${lessonGuide.lesson.number} / CONFIGURATION EXAMPLE` : `${DEVICE_TYPES[device.type].label} configuration`}</span><h2 id="nl-settings-title">{device.name}</h2></div><button type="button" className="nl-icon-button" onClick={onClose} aria-label="Close configuration"><X size={19} /></button></div>
         <div ref={tabsRef} className="nl-settings-tabs" role="group" aria-label="Configuration sections">

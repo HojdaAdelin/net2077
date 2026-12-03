@@ -78,12 +78,12 @@ export function cablePath(start, end) {
   return `M ${start.x} ${start.y} C ${start.x} ${start.y + bend}, ${end.x} ${end.y + bend}, ${end.x} ${end.y}`;
 }
 
-export function fitTopology(devices, width, height) {
+export function fitTopology(devices, width, height, maxZoom = 1.5) {
   if (!devices.length) return { x: 0, y: 0, zoom: 1 };
   const left = Math.min(...devices.map(device => device.x)) - 65;
   const top = Math.min(...devices.map(device => device.y)) - 65;
   const right = Math.max(...devices.map(device => device.x + 160)) + 65;
   const bottom = Math.max(...devices.map(device => device.y + 155)) + 65;
-  const zoom = Math.max(0.15, Math.min(1.5, width / (right - left), height / (bottom - top)));
+  const zoom = Math.max(0.15, Math.min(maxZoom, width / (right - left), height / (bottom - top)));
   return { x: (left + right) / 2 - width / zoom / 2, y: (top + bottom) / 2 - height / zoom / 2, zoom };
 }

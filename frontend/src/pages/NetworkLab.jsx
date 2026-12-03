@@ -3,6 +3,7 @@ import '../styles/NetworkStp.css';
 import { useContext, useEffect, useId, useMemo, useReducer, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { MousePointer2, Cable, Plus, Minus, Scan, ArrowUpRight, Settings2, FlaskConical, CircleHelp, Undo2, Redo2, TableProperties } from 'lucide-react';
+import { Maximize2, Minimize2, ListChecks, Search, X } from 'lucide-react';
 import { AuthContext } from '../context/AuthContext';
 import NetworkDeviceArtwork from '../components/NetworkDeviceArtwork';
 import NetworkDeviceSettings from '../components/NetworkDeviceSettings';
@@ -17,6 +18,7 @@ import { usePacketPlayback, PacketControls, PacketMarker } from '../components/P
 import { hasWireless, isBridgeDevice } from '../utils/networkConfig';
 import { wirelessConnections } from '../utils/networkSimulation';
 import { DEVICE_TYPES, emptyTopology, portPosition, cablePath, connectionError, portInUse, samePort, fitTopology } from '../utils/networkTopology';
+import { isDialogBackdropClick } from '../utils/dialogBackdrop';
 import '../styles/NetworkLab.css';
 
 const DEVICE_GROUPS = [
@@ -25,7 +27,7 @@ const DEVICE_GROUPS = [
   { label: 'Services', types: ['server'] },
 ];
 
-export function NetworkWorkspace({ initialTopology, problem, onTopologyChange, embedded = false, courseLesson, guideRequest = 0, onGuideComplete, demo = false }) {
+export function NetworkWorkspace({ initialTopology, problem, onTopologyChange, embedded = false, courseLesson, guideRequest = 0, onGuideComplete, demo = false, objectives, busy = false }) {
   const [history, updateHistory] = useReducer(networkHistoryReducer, initialTopology,
     value => createNetworkHistory(value ? structuredClone(value) : emptyTopology()));
   const topology = history.present;
@@ -33,6 +35,17 @@ export function NetworkWorkspace({ initialTopology, problem, onTopologyChange, e
   const removable = id => !problem || (problem.permissions.devices && !problem.topology.devices.some(device => device.id === id));
   const cablesEditable = !problem || problem.permissions.cables;
   const devicesEditable = !problem || problem.permissions.devices;
+  const [deviceSearch, setDeviceSearch] = useState('');
+  const searchTerms = deviceSearch.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const matchesSearch = (...labels) => {
+    const text = labels.join(' ').toLowerCase();
+    return searchTerms.every(term => text.includes(term));
+  };
+  const labDevices = problem ? topology.devices.filter(device => matchesSearch(device.name, device.type, DEVICE_TYPES[device.type].label)) : [];
+  const paletteGroups = !devicesEditable ? [] : DEVICE_GROUPS.map(group => ({
+    ...group,
+    types: problem ? group.types : group.types.filter(type => matchesSearch(type, DEVICE_TYPES[type].label, group.label)),
+  })).filter(group => group.types.length > 0);
   const playback = usePacketPlayback();
   const dispatch = action => {
     if ((action.type === 'add' && !devicesEditable) || (action.type === 'delete-device' && !removable(action.id)) ||
@@ -69,6 +82,9 @@ export function NetworkWorkspace({ initialTopology, problem, onTopologyChange, e
   const [highlightedLinks, setHighlightedLinks] = useState([]);
   const svgRef = useRef(null);
   const stageRef = useRef(null);
+  const workspaceRef = useRef(null);
+  const objectivesDialog = useRef(null);
+  const [fullscreen, setFullscreen] = useState(false);
   const dragRef = useRef(null);
   const libraryRef = useRef(null), toolbarRef = useRef(null), inspectorRef = useRef(null);
   const guideReturnTab = useRef('device');
@@ -76,6 +92,11 @@ export function NetworkWorkspace({ initialTopology, problem, onTopologyChange, e
   const gridId = useId().replace(/:/g, '');
   const selectedDevice = selected?.kind === 'device' ? topology.devices.find(device => device.id === selected.id) : null;
   const selectedCable = selected?.kind === 'cable' ? topology.cables.find(cable => cable.id === selected.id) : null;
+  const focusDevice = device => {
+    setSelected({ kind: 'device', id: device.id });
+    setInspectorTab('device');
+    setView(fitTopology([device], size.width, size.height, 1));
+  };
   const sourceDevice = topology.devices.find(device => device.id === source?.deviceId);
   const settingsDevice = topology.devices.find(device => device.id === settingsDeviceId);
   const wifiLinks = wirelessConnections(topology);
@@ -98,6 +119,21 @@ export function NetworkWorkspace({ initialTopology, problem, onTopologyChange, e
 
   useEffect(() => { setHighlightedLinks([]); }, [topology]);
   useEffect(() => { onTopologyChange?.(topology); }, [topology, onTopologyChange]);
+
+  useEffect(() => {
+    const syncFullscreen = () => setFullscreen(document.fullscreenElement === workspaceRef.current);
+    document.addEventListener('fullscreenchange', syncFullscreen);
+    return () => document.removeEventListener('fullscreenchange', syncFullscreen);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    try {
+      if (document.fullscreenElement === workspaceRef.current) await document.exitFullscreen();
+      else await workspaceRef.current.requestFullscreen();
+    } catch {
+      setMessage('Fullscreen is unavailable in this browser or window.');
+    }
+  };
 
   useEffect(() => {
     if (selectedDevice && !isBridgeDevice(selectedDevice.type)) setSimulationSourceId(selectedDevice.id);
@@ -266,12 +302,33 @@ export function NetworkWorkspace({ initialTopology, problem, onTopologyChange, e
         <div className="nl-example-actions"><Link className="nl-practice-link" to="/network-lab/problems">Practice problems <ArrowUpRight size={15} /></Link></div>
       </div>}
       {demo && <div className="nl-example-note"><p><strong>NAT / PAT demo.</strong> Select Inside PC &rarr; Simulate &rarr; Ping or HTTP to <strong>198.51.100.10</strong> to see PAT. Select Outside web server &rarr; HTTP to <strong>203.0.113.50</strong> to test static NAT. Edit NAT edge &rarr; NAT / PAT to experiment. This is a simulated network, not a real Internet connection.</p></div>}
-      <div className="nl-workspace">
+      <div className="nl-workspace-view" ref={workspaceRef}>
+      <div className="nl-workspace" inert={busy ? '' : undefined} aria-busy={busy}>
+        <div ref={toolbarRef} className="nl-toolbar">
+          <div className="nl-tools" role="group" aria-label="Canvas tools">
+            <button type="button" aria-pressed={tool === 'select'} onClick={() => chooseTool('select')}><MousePointer2 size={15} />Select</button>
+            <button type="button" aria-pressed={tool === 'cable'} onClick={() => chooseTool('cable')}><Cable size={16} />Cable</button>
+            <button type="button" aria-pressed={inspectorTab === 'simulation'} onClick={() => setInspectorTab('simulation')}><FlaskConical size={15} />Simulate</button>
+            <button type="button" aria-haspopup="dialog" onClick={() => setAddressTableOpen(true)}><TableProperties size={15} />Address table</button>
+            {objectives && <button type="button" className="nl-objectives-button" aria-haspopup="dialog" onClick={() => objectivesDialog.current.showModal()}><ListChecks size={16} />Objectives</button>}
+            <div className="nl-history-tools" role="group" aria-label="Workspace history">
+              <button type="button" className="nl-icon-button" disabled={!canUndo} onClick={() => restoreHistory('undo')} aria-label="Undo last change" title="Undo (Ctrl/⌘ Z)"><Undo2 size={16} /></button>
+              <button type="button" className="nl-icon-button" disabled={!canRedo} onClick={() => restoreHistory('redo')} aria-label="Redo last change" title="Redo (Ctrl/⌘ Shift Z or Ctrl Y)"><Redo2 size={16} /></button>
+            </div>
+          </div>
+          <div className="nl-view-tools">{stpVlans.length > 0 && <label className="nl-stp-canvas-control">STP VLAN<select aria-label="Canvas spanning-tree VLAN" value={visibleStpVlan} onChange={e => setStpVlan(Number(e.target.value))}>{stpVlans.map(id => <option key={id} value={id}>{id}</option>)}</select></label>}<button type="button" className="nl-icon-button" aria-label="Zoom out" onClick={() => zoomTo(view.zoom / 1.2)}><Minus size={15} /></button><span>{Math.round(view.zoom * 100)}%</span><button type="button" className="nl-icon-button" aria-label="Zoom in" onClick={() => zoomTo(view.zoom * 1.2)}><Plus size={15} /></button><span className="nl-toolbar-separator" /><button type="button" className="nl-fit-button" onClick={() => setView(fitTopology(topology.devices, size.width, size.height))}><Scan size={15} />Fit view</button><button type="button" className="nl-fit-button" aria-pressed={fullscreen} onClick={toggleFullscreen}>{fullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}{fullscreen ? 'Exit fullscreen' : 'Fullscreen'}</button></div>
+        </div>
         <aside ref={libraryRef} className="nl-sidebar">
-          <div className="nl-sidebar-heading"><h2>{devicesEditable ? 'Device library' : 'Lab devices'}</h2><span>{topology.devices.length} devices</span></div>
-          <p className="nl-library-hint">{devicesEditable ? 'Choose a device to add it to your network.' : 'Select a device to inspect its configuration.'}</p>
-          {!devicesEditable && <div className="nl-lab-device-list">{topology.devices.map(device => <button type="button" key={device.id} className={`nl-palette-device${selectedDevice?.id === device.id ? ' is-selected' : ''}`} onClick={() => { setSelected({ kind: 'device', id: device.id }); setInspectorTab('device'); }}><NetworkDeviceArtwork type={device.type} className="nl-palette-art" /><span className="nl-palette-label"><strong>{device.name}</strong><small>{editable(device.id) ? 'Editable' : 'Preset configuration'}</small></span></button>)}</div>}
-          {devicesEditable && <div className="nl-device-palette">{DEVICE_GROUPS.map(group => <div className="nl-device-group" key={group.label}><h3>{group.label}</h3><div>{group.types.map(type => {
+          <div className="nl-sidebar-heading"><h2>{problem ? 'Lab devices' : 'Device library'}</h2><span>{topology.devices.length} devices</span></div>
+          <label className="nl-device-search">
+            <Search size={14} aria-hidden="true" />
+            <input type="search" aria-label={problem ? 'Search lab devices' : 'Search device library'} placeholder="Search devices" value={deviceSearch} onChange={event => setDeviceSearch(event.target.value)} />
+          </label>
+          <p className="nl-library-hint">{problem ? 'Select a device to locate it on the canvas.' : 'Choose a device to add it to your network.'}</p>
+          {problem && <div className="nl-lab-device-list">{labDevices.map(device => <button type="button" key={device.id} className={`nl-palette-device${selectedDevice?.id === device.id ? ' is-selected' : ''}`} onClick={() => focusDevice(device)}><NetworkDeviceArtwork type={device.type} className="nl-palette-art" /><span className="nl-palette-label"><strong>{device.name}</strong><small>{editable(device.id) ? 'Editable' : 'Preset configuration'}</small></span></button>)}</div>}
+          {!(problem ? labDevices.length : paletteGroups.length) && <p className="nl-library-hint" role="status">{searchTerms.length ? 'No matching devices.' : 'No devices in this lab yet.'}</p>}
+          {problem && devicesEditable && <h3 className="nl-add-device-heading">Add devices</h3>}
+          {devicesEditable && <div className="nl-device-palette">{paletteGroups.map(group => <div className="nl-device-group" key={group.label}><h3>{group.label}</h3><div>{group.types.map(type => {
             const config = DEVICE_TYPES[type];
             return (
             <button key={type} type="button" className="nl-palette-device" onClick={() => addDevice(type)}>
@@ -281,19 +338,6 @@ export function NetworkWorkspace({ initialTopology, problem, onTopologyChange, e
           ); })}</div></div>)}</div>}
         </aside>
         <section className="nl-editor" aria-label="Topology editor">
-          <div ref={toolbarRef} className="nl-toolbar">
-            <div className="nl-tools" role="group" aria-label="Canvas tools">
-              <button type="button" aria-pressed={tool === 'select'} onClick={() => chooseTool('select')}><MousePointer2 size={15} />Select</button>
-              <button type="button" aria-pressed={tool === 'cable'} onClick={() => chooseTool('cable')}><Cable size={16} />Cable</button>
-              <button type="button" aria-pressed={inspectorTab === 'simulation'} onClick={() => setInspectorTab('simulation')}><FlaskConical size={15} />Simulate</button>
-              <button type="button" aria-haspopup="dialog" onClick={() => setAddressTableOpen(true)}><TableProperties size={15} />Address table</button>
-              <div className="nl-history-tools" role="group" aria-label="Workspace history">
-                <button type="button" className="nl-icon-button" disabled={!canUndo} onClick={() => restoreHistory('undo')} aria-label="Undo last change" title="Undo (Ctrl/⌘ Z)"><Undo2 size={16} /></button>
-                <button type="button" className="nl-icon-button" disabled={!canRedo} onClick={() => restoreHistory('redo')} aria-label="Redo last change" title="Redo (Ctrl/⌘ Shift Z or Ctrl Y)"><Redo2 size={16} /></button>
-              </div>
-            </div>
-            <div className="nl-view-tools">{stpVlans.length > 0 && <label className="nl-stp-canvas-control">STP VLAN<select aria-label="Canvas spanning-tree VLAN" value={visibleStpVlan} onChange={e => setStpVlan(Number(e.target.value))}>{stpVlans.map(id => <option key={id} value={id}>{id}</option>)}</select></label>}<button type="button" className="nl-icon-button" aria-label="Zoom out" onClick={() => zoomTo(view.zoom / 1.2)}><Minus size={15} /></button><span>{Math.round(view.zoom * 100)}%</span><button type="button" className="nl-icon-button" aria-label="Zoom in" onClick={() => zoomTo(view.zoom * 1.2)}><Plus size={15} /></button><span className="nl-toolbar-separator" /><button type="button" className="nl-fit-button" onClick={() => setView(fitTopology(topology.devices, size.width, size.height))}><Scan size={15} />Fit view</button></div>
-          </div>
           <div className={`nl-stage${isDragging ? ' is-dragging' : ''}${tool === 'cable' ? ' is-cabling' : ''}`} ref={stageRef}>
             <svg className="nl-canvas" ref={svgRef} tabIndex={0} role="application" aria-label="Network topology. Drag devices to move them. Click two ports to connect them. Use arrow keys to move a selected device." viewBox={`${view.x} ${view.y} ${size.width / view.zoom} ${size.height / view.zoom}`} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={finishPointer} onPointerCancel={finishPointer} onLostPointerCapture={finishPointer}>
               <defs><pattern id={gridId} width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.8" className="nl-grid-dot" /></pattern></defs>
@@ -358,9 +402,7 @@ export function NetworkWorkspace({ initialTopology, problem, onTopologyChange, e
       {addressTableOpen && <NetworkAddressTable topology={topology} editable={editable} onClose={() => setAddressTableOpen(false)} onSelect={id => {
         const device = topology.devices.find(item => item.id === id);
         if (!device) return;
-        setSelected({ kind: 'device', id });
-        setInspectorTab('device');
-        setView(fitTopology([device], size.width, size.height));
+        focusDevice(device);
         setAddressTableOpen(false);
         requestAnimationFrame(() => svgRef.current?.focus({ preventScroll: true }));
       }} />}
@@ -370,6 +412,14 @@ export function NetworkWorkspace({ initialTopology, problem, onTopologyChange, e
           setInspectorTab(guideReturnTab.current);
           requestAnimationFrame(() => guideButtonRef.current?.focus({ preventScroll: true }));
         }} />}
+      {objectives && <dialog ref={objectivesDialog} className="nl-objectives-dialog" onClick={event => { if (isDialogBackdropClick(event)) event.currentTarget.close(); }} aria-labelledby={`${gridId}-objectives-title`} onKeyDown={event => event.stopPropagation()}>
+        <header>
+          <h2 id={`${gridId}-objectives-title`}>Objectives</h2>
+          <button type="button" className="nl-icon-button" aria-label="Close objectives" onClick={() => objectivesDialog.current.close()}><X size={18} /></button>
+        </header>
+        {objectives}
+      </dialog>}
+      </div>
     </div>
   );
 }

@@ -2277,10 +2277,20 @@ AcadNet Section ── */
 }
 
 /* AcadNet + AccountBenefits — opac în ambele teme */
-[data-theme="light"] .hero-root .h-acadnet-section,
-[data-theme="light"] .hero-root .acad-prep,
-[data-theme="light"] .hero-root .account-benefits {
+[data-theme="light"] .hero-root .h-acadnet-section {
   background: var(--h-lt-bg);
+}
+
+[data-theme="light"] .hero-root :is(.acad-prep, .account-benefits) {
+  --bg-primary:#f8fafc;
+  --bg-secondary:#eaf1f8;
+  --text-primary:#182536;
+  --text-secondary:#47596d;
+  --text-muted:#526477;
+  --border:#cbd5e1;
+  --accent-primary:#214e77;
+  background:var(--bg-primary);
+  border-bottom-color:var(--border);
 }
 
 [data-theme="light"] .hero-root .h-stats-stripe {

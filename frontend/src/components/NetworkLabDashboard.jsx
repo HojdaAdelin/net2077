@@ -1,3 +1,4 @@
+import { isDialogBackdropClick } from '../utils/dialogBackdrop';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, CalendarClock, CheckCircle2, Trophy, X, Zap } from 'lucide-react';
@@ -58,7 +59,7 @@ function DashboardDialog({ data, deadline, close }) {
     if (!dialog.current.open) dialog.current.showModal();
   }, []);
   return <dialog ref={dialog} className="npc-dashboard-dialog" aria-labelledby="npc-dashboard-title" onClose={close}
-    onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
+    onClick={event => { if (isDialogBackdropClick(event)) event.currentTarget.close(); }}>
     <div className="npc-dialog-content">
       <header>
         <h2 id="npc-dashboard-title">Leaderboard and daily tasks</h2>

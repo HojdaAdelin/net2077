@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { API_URL } from '../config';
-import SeasonBox from './SeasonBox';
+import SeasonBox, { SeasonBoxLoadingControls } from './SeasonBox';
 
 export default function SeasonBoxes({ onCountChange, ...props }) {
   const [boxes, setBoxes] = useState([]);
@@ -22,7 +22,10 @@ export default function SeasonBoxes({ onCountChange, ...props }) {
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [reload, onCountChange]);
-  if (loading) return <p className="season-boxes-status" role="status">Loading boxes...</p>;
+  if (loading) return <div className="season-box-card">
+    <div className="season-box-img sb-skeleton sb-skeleton-art" aria-hidden="true" />
+    <SeasonBoxLoadingControls label="Loading Season Boxes" />
+  </div>;
   if (error) return <div className="season-boxes-status" role="alert"><p>{error}</p><button type="button" className="btn btn-primary" onClick={() => setReload(value => value + 1)}>Try again</button></div>;
   return <div className={`season-boxes${boxes.length > 1 ? ' season-boxes--multiple' : ''}`}>
     {boxes.map(box => <SeasonBox key={box.id} box={box} compact={boxes.length > 1} busy={openingId !== null} {...props}

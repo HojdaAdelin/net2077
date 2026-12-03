@@ -1,3 +1,4 @@
+import { isDialogBackdropClick } from '../utils/dialogBackdrop';
 import { useEffect, useId, useRef, useState } from 'react';
 import { LockKeyhole, Search, TableProperties, X } from 'lucide-react';
 import { DEVICE_TYPES } from '../utils/networkTopology';
@@ -25,7 +26,7 @@ export default function NetworkAddressTable({ topology, editable, onSelect, onCl
     return () => { dialog.close(); document.body.style.overflow = previousOverflow; };
   }, []);
 
-  return <dialog ref={dialogRef} className="nl-address-dialog" aria-labelledby={titleId} onCancel={event => { event.preventDefault(); onClose(); }}>
+  return <dialog ref={dialogRef} className="nl-address-dialog" onClick={event => { if (isDialogBackdropClick(event)) onClose(); }} aria-labelledby={titleId} onCancel={event => { event.preventDefault(); onClose(); }}>
     <header className="nl-address-header">
       <div><span><TableProperties size={15} />WORKSPACE OVERVIEW</span><h2 id={titleId}>Address table</h2><p>Current interface settings. Select a device to find it on the canvas.</p></div>
       <button type="button" className="nl-icon-button" aria-label="Close address table" onClick={onClose}><X size={20} /></button>

@@ -1,8 +1,8 @@
 import Uncover from './pages/Uncover';
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 import terminalBadgeFiles from 'virtual:terminal-badges';
 import StreakChain from './pages/StreakChain';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import Esp32 from './pages/Esp32';
 import { LanguageProvider } from './context/LanguageContext';
@@ -55,6 +55,24 @@ import Season from './pages/Season';
 import LinuxStartTest from './pages/LinuxStartTest';
 import './styles/global.css';
 
+function ScrollToTop() {
+  const { pathname, hash } = useLocation();
+
+  useLayoutEffect(() => {
+    const previousRestoration = window.history.scrollRestoration;
+    window.history.scrollRestoration = 'manual';
+    return () => {
+      window.history.scrollRestoration = previousRestoration;
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!hash) window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [pathname, hash]);
+
+  return null;
+}
+
 export default function App() {
   useEffect(() => {
     terminalBadgeFiles.forEach(file => {
@@ -73,6 +91,7 @@ export default function App() {
             <MessageProvider>
               <ConfirmProvider>
                 <BrowserRouter>
+                  <ScrollToTop />
                   <Navbar />
                 <Routes>
                   <Route path="/" element={<Home />} />

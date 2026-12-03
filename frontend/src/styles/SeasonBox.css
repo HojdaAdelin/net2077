@@ -22,6 +22,16 @@
 .season-box-card--compact .season-box-btn { width: 100%; justify-content: center; padding: 10px 12px; white-space: normal; }
 .season-box-card--compact .sb-count-selector { flex-wrap: wrap; justify-content: center; }
 
+.sb-skeleton {
+  background: color-mix(in srgb, var(--text-primary) 12%, var(--bg-card));
+  animation: sb-skeleton-pulse 1.6s ease-in-out infinite alternate;
+}
+.sb-skeleton-art { aspect-ratio: 16 / 11; }
+.sb-skeleton-count { width: 38px; height: 30px; border-radius: 6px; }
+.sb-skeleton-button { width: min(185px, 100%); height: 42px; border-radius: 10px; }
+@keyframes sb-skeleton-pulse { to { opacity: .48; } }
+@media (prefers-reduced-motion: reduce) { .sb-skeleton { animation: none; } }
+
 .sb-prize-img {
   object-fit: contain;
   display: block;

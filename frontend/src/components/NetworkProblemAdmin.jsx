@@ -1,3 +1,4 @@
+import { isDialogBackdropClick } from '../utils/dialogBackdrop';
 import { isRoutingDevice } from '../utils/networkConfig';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Plus, ArrowLeft, ArrowUp, ArrowDown, Copy, Trash2, Pencil, Network, Eye, Save, Code2, Settings2, Search } from 'lucide-react';
@@ -23,7 +24,7 @@ function TopologyDesigner({ topology, onChange, onClose }) {
     document.body.style.overflow = 'hidden'; element.showModal();
     return () => { element.close(); document.body.style.overflow = overflow; };
   }, []);
-  return <dialog ref={dialog} className="npa-designer-dialog" onCancel={event => { event.preventDefault(); onClose(); }}><div className="npa-designer-heading"><div><h2>Design the starting topology</h2><p>Place devices, connect ports and configure preset addresses. Changes stay in this draft until you save the problem.</p></div><button type="button" className="nlp-button primary" onClick={onClose}><CheckIcon />Done</button></div><NetworkWorkspace initialTopology={topology} onTopologyChange={onChange} embedded /></dialog>;
+  return <dialog ref={dialog} className="npa-designer-dialog" onClick={event => { if (isDialogBackdropClick(event)) onClose(); }} onCancel={event => { event.preventDefault(); onClose(); }}><div className="npa-designer-heading"><div><h2>Design the starting topology</h2><p>Place devices, connect ports and configure preset addresses. Changes stay in this draft until you save the problem.</p></div><button type="button" className="nlp-button primary" onClick={onClose}><CheckIcon />Done</button></div><NetworkWorkspace initialTopology={topology} onTopologyChange={onChange} embedded /></dialog>;
 }
 const CheckIcon = () => <Save size={14} />;
 
