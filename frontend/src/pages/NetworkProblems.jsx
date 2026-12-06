@@ -8,10 +8,11 @@ import NetworkProblemCatalog from '../components/NetworkProblemCatalog';
 import NetworkLabLoading from '../components/NetworkLabLoading';
 import { NetworkWorkspace } from './NetworkLab';
 import { networkRequest } from '../services/networkProblems';
+import '../styles/PaperGrid.css';
 import '../styles/NetworkProblems.css';
 
 export default function NetworkProblems() {
-  return <NetworkProblemCatalog />;
+  return <div className="paper-grid"><NetworkProblemCatalog /></div>;
 }
 
 export function NetworkProblem() {

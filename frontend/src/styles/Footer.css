@@ -42,3 +42,4 @@
 @media(prefers-reduced-motion:reduce) { .ft-root *,.ft-root *::after { transition:none !important; } }
 
 .hero-root + .ft-root { margin-top:0; border-top:0; }
+.paper-grid + .ft-root { margin-top:0; }

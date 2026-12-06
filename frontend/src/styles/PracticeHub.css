@@ -1,6 +1,8 @@
-.ph-page {
+.ph-surface {
   --ink: #e9a619;
   --tint: color-mix(in srgb, var(--ink) 12%, var(--bg-card));
+}
+.ph-page {
   width: min(1160px, calc(100% - 40px));
   margin: 32px auto 72px;
   color: var(--text-primary);
@@ -118,3 +120,13 @@
 .ph-ghost-card i:last-child { width: 85%; }
 @keyframes ph-pulse { to { opacity: .48; } }
 @media(prefers-reduced-motion: reduce) { .ph-placeholder i, .ph-ghost-meter b { animation: none; } }
+
+.ph-surface :is(.ph-progress, .ph-row, .ph-exams, .ph-quests, .ph-tool, .daily-hub, .ph-daily-placeholder) {
+  border-color: color-mix(in srgb, var(--text-primary) 18%, var(--border));
+  box-shadow: 0 2px 8px var(--shadow);
+}
+.ph-daily-placeholder {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}

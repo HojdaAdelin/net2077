@@ -1,0 +1,11 @@
+.paper-grid {
+  --paper-line: color-mix(in srgb, var(--text-primary) 8%, transparent);
+  display: flow-root;
+  background-color: var(--bg-primary);
+  background-image: linear-gradient(var(--paper-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--paper-line) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+[data-theme="light"] .paper-grid {
+  --paper-line: color-mix(in srgb, var(--text-primary) 10%, transparent);
+}

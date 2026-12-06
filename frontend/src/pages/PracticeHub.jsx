@@ -7,6 +7,7 @@ import { API_URL } from '../config';
 import { getDailyChallengeStatus } from '../services/api';
 import DailyChallengesCard from '../components/DailyChallengesCard';
 import { QuizModal, CategoryLeaderboardModal } from '../components/PracticeModals';
+import '../styles/PaperGrid.css';
 import '../styles/PracticeHub.css';
 
 function Ring({ solved, total }) {
@@ -26,14 +27,14 @@ function QuestCountdown({ resetAt }) {
   return <small className="ph-countdown">Time left <strong>{time}</strong></small>;
 }
 
-function PracticeSkeleton({ categories }) {
+function PracticeSkeleton({ categories, signedIn }) {
   return <div role="status" aria-label="Loading practice">
     <div aria-hidden="true" className="ph-progress ph-placeholder"><i/><div className="ph-meters">
       {categories.map(c => <div key={c.key} className="ph-ghost-meter"><b/><i/></div>)}
     </div></div>
     <div aria-hidden="true" className="ph-columns ph-placeholder"><div><i/><div className="ph-bank">
       {categories.map(c => <div key={c.key} className="ph-row ph-ghost-card"><i/><i/></div>)}
-    </div></div><div><i/><div className="ph-quests ph-ghost-card"><i/><i/></div></div></div>
+    </div></div><div><i/><div className={signedIn ? "ph-quests ph-ghost-card" : "ph-daily-placeholder ph-ghost-card"}><i/><i/></div></div></div>
   </div>;
 }
 
@@ -67,10 +68,10 @@ export default function PracticeHub({ track }) {
   }, [endpoint, user?.username, revision]);
 
   useEffect(() => {
-    if (!data) return;
+    if (!user || !data) return;
     const timer = setTimeout(refresh, Math.max(1000, Date.parse(data.quests.resetAt) - Date.now() + 250));
     return () => clearTimeout(timer);
-  }, [data]);
+  }, [data, user]);
 
   const refreshDaily = useCallback(async () => {
     setChecking(true);
@@ -100,14 +101,14 @@ export default function PracticeHub({ track }) {
     } catch (err) { setNotice(err.message); } finally { setBusy(false); }
   }
 
-  return <main className={'ph-page ph-' + track}>
+  return <main className={'paper-grid ph-surface ph-' + track}><div className="ph-page">
     <header className="ph-hero">
       <div><h1>{title} practice</h1><p>{linux ? 'Work through shell commands, system administration and embedded computing.' : 'Study protocols and addressing, then put your knowledge to work in a network lab.'}</p></div>
       <TrackIcon className="ph-hero-icon" aria-hidden="true" strokeWidth={1.15} />
     </header>
     {error && <p role="alert">{error} <button onClick={refresh}>Retry</button></p>}
     {notice && <p role="status" className="ph-notice">{notice}</p>}
-    {!data && !error && <PracticeSkeleton categories={categories}/>}
+    {!data && !error && <PracticeSkeleton categories={categories} signedIn={Boolean(user)}/>}
     {data && <>
       <section className="ph-progress"><header><h2>Progress</h2><span><strong>{data.overall.solved} / {data.overall.total}</strong> questions solved</span></header>
         <div className="ph-meters">{categories.map(c => {
@@ -132,15 +133,15 @@ export default function PracticeHub({ track }) {
       <Link className="ph-workspace" to={linux ? '/terminal' : '/network-lab/problems'}>
         <TrackIcon size={32}/><span><strong>{linux ? 'Terminal' : 'Network Lab'}</strong><small>{linux ? 'Practice commands in an interactive shell.' : 'Build topologies, configure devices and test connectivity.'}</small></span><ArrowUpRight size={20}/>
       </Link>
-      </section><aside><h2>Daily practice</h2><section className="ph-quests"><header><h3>Daily quests</h3><b>+{data.quests.reward} XP</b></header>
+      </section><aside><h2>Daily practice</h2>{user && <section className="ph-quests"><header><h3>Daily quests</h3><b>+{data.quests.reward} XP</b></header>
         {data.quests.tasks.map(q => <div className="ph-quest" key={q.metric}><div>{q.label}<strong>{q.progress} / {q.target}</strong></div><progress aria-label={q.label} value={q.progress} max={q.target}/></div>)}
         <QuestCountdown resetAt={data.quests.resetAt}/>
-        {user && (data.quests.claimed ? <p><Check size={15}/> Reward claimed</p> : data.quests.tasks.every(q => q.progress === q.target) && <button disabled={busy} onClick={() => action(null)}>Claim 50 XP</button>)}
-      </section>
-      {user ? <DailyChallengesCard status={daily} loading={checking} onRefresh={refreshDaily} defaultCategory={tag}/> : <Link className="ph-tool" to="/login"><Trophy size={22}/><span><strong>Daily Challenge</strong><small>Sign in to play and track your daily quests.</small></span><ArrowRight size={16}/></Link>}
+        {(data.quests.claimed ? <p><Check size={15}/> Reward claimed</p> : data.quests.tasks.every(q => q.progress === q.target) && <button disabled={busy} onClick={() => action(null)}>Claim 50 XP</button>)}
+      </section>}
+      {user ? <DailyChallengesCard status={daily} loading={checking} onRefresh={refreshDaily} defaultCategory={tag}/> : <Link className="ph-tool" to="/login"><Trophy size={22}/><span><strong>Daily Challenge</strong><small>Sign in to play the daily challenge.</small></span><ArrowRight size={16}/></Link>}
       </aside></div>
     </>}
     {quiz && <QuizModal type={quiz.type} preSelectedCategory={quiz.tag} user={user} onClose={() => setQuiz(null)}/>}
     {board && <CategoryLeaderboardModal tag={board.tag} label={board.leaderboard} color={board.key === 'arduino' ? '#ec4899' : linux ? '#f59e0b' : '#579ee6'} onClose={() => setBoard(null)}/>}
-  </main>;
+  </div></main>;
 }
