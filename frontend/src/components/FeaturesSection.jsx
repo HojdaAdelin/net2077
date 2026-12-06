@@ -14,29 +14,62 @@ const pinQuery = '(min-width: 860px) and (min-height: 740px) and (prefers-reduce
 export default function FeaturesSection() {
   const section = useRef(null);
   const stage = useRef(null);
+  const activeChapter = useRef(0);
   const [active, setActive] = useState(0);
   const [pinned, setPinned] = useState(false);
   useEffect(() => {
     const media = window.matchMedia(pinQuery);
-    function measure() {
-      setPinned(media.matches);
-      if (!media.matches) return;
-      const travel = section.current.offsetHeight - stage.current.offsetHeight;
-      const distance = 64 - section.current.getBoundingClientRect().top;
-      setActive(Math.min(chapters.length - 1, Math.max(0, Math.round(distance / travel * (chapters.length - 1)))));
+    const tour = section.current;
+    const stageElement = stage.current;
+    let frame = 0;
+    function selectChapter(index) {
+      if (index === activeChapter.current) return;
+      tour.dataset.direction = index < activeChapter.current ? 'backward' : 'forward';
+      activeChapter.current = index;
+      setActive(index);
     }
-    measure();
-    media.addEventListener('change', measure);
-    window.addEventListener('scroll', measure, { passive: true });
-    window.addEventListener('resize', measure);
+    function measure() {
+      frame = 0;
+      const travel = tour.offsetHeight - stageElement.offsetHeight;
+      if (!media.matches || travel <= 0) return;
+      const distance = 64 - tour.getBoundingClientRect().top;
+      const progress = Math.min(1, Math.max(0, distance / travel));
+      tour.style.setProperty('--tour-progress', progress);
+      selectChapter(Math.round(progress * (chapters.length - 1)));
+    }
+    function scheduleMeasure() {
+      if (!frame) frame = requestAnimationFrame(measure);
+    }
+    function syncLayout() {
+      setPinned(media.matches);
+      scheduleMeasure();
+    }
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        entry.target.dataset.entered = 'true';
+        observer.unobserve(entry.target);
+      });
+    }, { threshold: 0.18 });
+    observer.observe(stageElement);
+    tour.querySelectorAll('.tour-header, .tour-scene').forEach(element => observer.observe(element));
+    syncLayout();
+    media.addEventListener('change', syncLayout);
+    window.addEventListener('scroll', scheduleMeasure, { passive: true });
+    window.addEventListener('resize', scheduleMeasure);
     return () => {
-      media.removeEventListener('change', measure);
-      window.removeEventListener('scroll', measure);
-      window.removeEventListener('resize', measure);
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      media.removeEventListener('change', syncLayout);
+      window.removeEventListener('scroll', scheduleMeasure);
+      window.removeEventListener('resize', scheduleMeasure);
     };
   }, []);
   function jump(index) {
+    section.current.dataset.direction = index < activeChapter.current ? 'backward' : 'forward';
+    activeChapter.current = index;
     setActive(index);
+    section.current.style.setProperty('--tour-progress', index / (chapters.length - 1));
     const travel = section.current.offsetHeight - stage.current.offsetHeight;
     window.scrollBy({ top: section.current.getBoundingClientRect().top - 64 + travel * index / (chapters.length - 1), behavior: 'instant' });
   }

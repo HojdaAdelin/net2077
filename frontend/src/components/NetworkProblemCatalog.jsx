@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Circle, FlaskConical, Globe, Layers, ListFilter, Network, Radio, Router, Search, Server, Shield, Target, X, Zap } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Circle, FlaskConical, Globe, Layers, List, LayoutGrid, ListFilter, Network, Radio, Router, Search, Server, Shield, Target, X, Zap } from 'lucide-react';
 import { AuthContext } from '../context/AuthContext';
 import LoginRequired from './LoginRequired';
 import NetworkLabLoading from './NetworkLabLoading';
@@ -53,17 +53,13 @@ function LabCard({ problem, number }) {
   </Link>;
 }
 
-function LearningLinks({ recommended }) {
-  return <section className={`npc-learning${recommended ? '' : ' npc-learning-single'}`} aria-label="Recommended lab and guided course">
-    {recommended && <Link to={`/network-lab/problems/${recommended._id}`} className="npc-learning-link">
-      <span className="npc-learning-label"><Target size={15} aria-hidden="true" /> Recommended next</span>
-      <h2>{recommended.title}</h2>
-      <p>{recommended.summary}</p>
-      <span className="npc-learning-meta"><Difficulty value={recommended.difficulty} /><span>{recommended.xp} XP</span></span>
-      <span className="npc-learning-action">Start lab <ArrowRight size={16} aria-hidden="true" /></span>
-    </Link>}
-    <NetworkCourseLink />
-  </section>;
+function RecommendedLab({ problem }) {
+  return <Link to={`/network-lab/problems/${problem._id}`} className="npc-recommended">
+    <Target size={20} aria-hidden="true" />
+    <div><small>Recommended next</small><strong>{problem.title}</strong></div>
+    <Difficulty value={problem.difficulty} />
+    <ArrowRight size={17} aria-hidden="true" />
+  </Link>;
 }
 
 export default function NetworkProblemCatalog() {
@@ -72,6 +68,8 @@ export default function NetworkProblemCatalog() {
   const [data, setData] = useState({ owner: null, problems: [], loading: true, error: '' });
   const [filters, setFilters] = useState(initialFilters);
   const [page, setPage] = useState(1);
+  const [compact, setCompact] = useState(false);
+  const [filtersCollapsed, setFiltersCollapsed] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [retry, setRetry] = useState(0);
   const toolbar = useRef(null);
@@ -111,23 +109,46 @@ export default function NetworkProblemCatalog() {
 
   return <div className="nlp-page npc-page">
     <header className="npc-header">
-      <div><h1>Practice networking<span>.</span></h1><p>Build a network. Find the fault. Make it work.</p></div>
+      <div><h1>Network Lab</h1><p>Configure and troubleshoot simulated networks.</p></div>
       <Link className="npc-sandbox" to="/network-lab"><FlaskConical size={17} /><span>Open sandbox</span><ArrowUpRight size={15} /></Link>
     </header>
 
     <div className="npc-layout">
-      <aside className={`npc-sidebar${filtersOpen ? ' is-open' : ''}`} aria-label="Problem filters">
-        <div className="npc-sidebar-top"><span><ListFilter size={15} />Filters{activeCount > 0 && <b>{activeCount}</b>}</span><button type="button" onClick={clearFilters} disabled={!activeCount && !filters.search && filters.sort === 'recommended'}>Reset</button></div>
+      <aside className={`npc-sidebar${filtersOpen ? ' is-open' : ''}${filtersCollapsed ? ' is-collapsed' : ''}`} aria-label="Problem filters">
+        <div className="npc-sidebar-top">
+          <button type="button" className="npc-filter-collapse" aria-expanded={!filtersCollapsed}
+            aria-controls="npc-filter-content" onClick={() => setFiltersCollapsed(previous => !previous)}>
+            <ListFilter size={15} />Filters{activeCount > 0 && <b>{activeCount}</b>}
+            {filtersCollapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
+          </button><button type="button" onClick={clearFilters} disabled={!activeCount && !filters.search && filters.sort === 'recommended'}>Reset</button></div>
         <div id="npc-filter-content" className="npc-filter-content">
           <fieldset><legend>YOUR LABS</legend>{[['all', 'All problems', Layers], ['unsolved', 'To do', Circle], ['solved', 'Completed', CheckCircle2]].map(([value, label, Icon]) => <button type="button" key={value} className="npc-status-option" aria-pressed={filters.status === value} onClick={() => changeFilter('status', value)}><Icon size={15} /><span>{label}</span><b>{problems.filter(problem => value === 'all' || (value === 'solved' ? problem.solved : !problem.solved)).length}</b></button>)}</fieldset>
           <fieldset><legend>DIFFICULTY</legend>{[['all', 'All difficulties'], ...difficulties.map(value => [value, value])].map(([value, label]) => <label className="npc-radio-option" key={value}><input type="radio" name="lab-difficulty" value={value} checked={filters.difficulty === value} onChange={() => changeFilter('difficulty', value)} /><span>{label}</span><small>{problems.filter(problem => value === 'all' || problem.difficulty === value).length}</small></label>)}</fieldset>
           {topics.length > 0 && <fieldset><legend>TOPICS</legend><div className="npc-topic-options">{['all', ...topics].map(topic => <button type="button" key={topic} aria-pressed={filters.topic === topic} onClick={() => changeFilter('topic', topic)}>{filters.topic === topic && <Check size={11} />}{topic === 'all' ? 'All topics' : topic}</button>)}</div></fieldset>}
-          <div className="npc-sidebar-note"><FlaskConical size={17} /><p>Want to experiment?<Link to="/network-lab">Build your own network<ArrowUpRight size={12} /></Link></p></div>
         </div>
       </aside>
 
       <main className="npc-main" aria-label="Network practice catalog">
-        {!data.error && <div className="npc-dashboard">
+        <div ref={toolbar} className="npc-toolbar">
+          <label className="npc-search"><Search size={17} /><input aria-label="Search problems" placeholder="Search labs or topics…" value={filters.search} onChange={event => changeFilter('search', event.target.value)} />{filters.search && <button type="button" aria-label="Clear search" onClick={() => changeFilter('search', '')}><X size={14} /></button>}</label>
+          <label className="npc-sort"><span>Sort by</span><select aria-label="Sort problems" value={filters.sort} onChange={event => changeFilter('sort', event.target.value)}><option value="recommended">Recommended</option><option value="difficulty">Difficulty</option><option value="xp">Highest XP</option></select><ChevronDown size={13} /></label>
+          <button type="button" className="npc-density" aria-pressed={compact}
+            onClick={() => setCompact(previous => !previous)}>
+            {compact ? <LayoutGrid size={16} aria-hidden="true" /> : <List size={16} aria-hidden="true" />}
+            {compact ? 'Detailed view' : 'Compact view'}
+          </button>
+          <button type="button" className="npc-mobile-filters" aria-expanded={filtersOpen} aria-controls="npc-filter-content" onClick={() => { setFiltersCollapsed(false); setFiltersOpen(previous => !previous); }}><ListFilter size={15} />Filters{activeCount > 0 && <b>{activeCount}</b>}<ChevronDown size={13} /></button>
+        </div>
+
+        {data.error ? <div className="npc-empty" role="alert"><Network size={28} /><h2>Unable to load labs</h2><p>{data.error}</p><button type="button" className="nlp-button" onClick={() => setRetry(previous => previous + 1)}>Try again</button></div> : <>
+          {currentPage === 1 && recommended && <RecommendedLab problem={recommended} />}
+          <div className="npc-results-heading"><div><h2>{activeCount || filters.search.trim() ? 'Matching labs' : 'Explore the labs'}</h2><span aria-live="polite">{visible.length} {visible.length === 1 ? 'lab' : 'labs'}</span></div>{activeCount > 0 && <button type="button" onClick={clearFilters}>Clear filters<X size={12} /></button>}</div>
+          {!visible.length ? <div className="npc-empty"><Search size={28} /><h2>{problems.length ? 'No labs found' : 'New challenges are on the way'}</h2><p>{problems.length ? 'Try a different topic or broaden your search.' : 'Your networking practice starts here. Check back for new labs.'}</p>{problems.length > 0 && <button type="button" className="nlp-button" onClick={clearFilters}>Reset filters</button>}</div> : <div className={compact ? "npc-grid npc-grid-compact" : "npc-grid"}>{visible.slice(offset, offset + PAGE_SIZE).map(problem => <LabCard key={problem._id} problem={problem} number={problems.indexOf(problem) + 1} />)}</div>}
+          {visible.length > 0 && <div className="nlp-pagination npc-pagination"><span className="nlp-pagination-summary" role="status">Showing {offset + 1}–{Math.min(offset + PAGE_SIZE, visible.length)} of {visible.length}</span>{pageCount > 1 && <nav aria-label="Network problems pages"><button type="button" onClick={() => changePage(currentPage - 1)} disabled={currentPage === 1} aria-label="Previous page"><ChevronLeft size={15} /></button>{pageNumbers.map((number, index) => <span className="nlp-page-number-group" key={number}>{index > 0 && number - pageNumbers[index - 1] > 1 && <span className="nlp-page-ellipsis">…</span>}<button type="button" aria-label={`Page ${number}`} aria-current={currentPage === number ? 'page' : undefined} onClick={() => changePage(number)}>{number}</button></span>)}<button type="button" onClick={() => changePage(currentPage + 1)} disabled={currentPage === pageCount} aria-label="Next page"><ChevronRight size={15} /></button></nav>}</div>}
+        </>}
+      </main>
+        {!data.error && <aside className="npc-activity" aria-label="Progress and daily activity">
+          <div className="npc-dashboard">
           <section className="npc-progress" aria-label="Your lab progress">
             <h2>Lab Progress</h2>
             <div className="npc-progress-summary">
@@ -147,20 +168,9 @@ export default function NetworkProblemCatalog() {
             }}>View to-do labs <ArrowRight size={15} aria-hidden="true" /></button>}
           </section>
           <NetworkLabDashboard key={userKey} />
-        </div>}
-        <div ref={toolbar} className="npc-toolbar">
-          <label className="npc-search"><Search size={17} /><input aria-label="Search problems" placeholder="Search labs or topics…" value={filters.search} onChange={event => changeFilter('search', event.target.value)} />{filters.search && <button type="button" aria-label="Clear search" onClick={() => changeFilter('search', '')}><X size={14} /></button>}</label>
-          <label className="npc-sort"><span>Sort by</span><select aria-label="Sort problems" value={filters.sort} onChange={event => changeFilter('sort', event.target.value)}><option value="recommended">Recommended</option><option value="difficulty">Difficulty</option><option value="xp">Highest XP</option></select><ChevronDown size={13} /></label>
-          <button type="button" className="npc-mobile-filters" aria-expanded={filtersOpen} aria-controls="npc-filter-content" onClick={() => setFiltersOpen(previous => !previous)}><ListFilter size={15} />Filters{activeCount > 0 && <b>{activeCount}</b>}<ChevronDown size={13} /></button>
-        </div>
-
-        {data.error ? <div className="npc-empty" role="alert"><Network size={28} /><h2>Unable to load labs</h2><p>{data.error}</p><button type="button" className="nlp-button" onClick={() => setRetry(previous => previous + 1)}>Try again</button></div> : <>
-          {currentPage === 1 && <LearningLinks recommended={recommended} />}
-          <div className="npc-results-heading"><div><h2>{activeCount || filters.search.trim() ? 'Matching labs' : 'Explore the labs'}</h2><span aria-live="polite">{visible.length} {visible.length === 1 ? 'lab' : 'labs'}</span></div>{activeCount > 0 && <button type="button" onClick={clearFilters}>Clear filters<X size={12} /></button>}</div>
-          {!visible.length ? <div className="npc-empty"><Search size={28} /><h2>{problems.length ? 'No labs found' : 'New challenges are on the way'}</h2><p>{problems.length ? 'Try a different topic or broaden your search.' : 'Your networking practice starts here. Check back for new labs.'}</p>{problems.length > 0 && <button type="button" className="nlp-button" onClick={clearFilters}>Reset filters</button>}</div> : <div className="npc-grid">{visible.slice(offset, offset + PAGE_SIZE).map(problem => <LabCard key={problem._id} problem={problem} number={problems.indexOf(problem) + 1} />)}</div>}
-          {visible.length > 0 && <div className="nlp-pagination npc-pagination"><span className="nlp-pagination-summary" role="status">Showing {offset + 1}–{Math.min(offset + PAGE_SIZE, visible.length)} of {visible.length}</span>{pageCount > 1 && <nav aria-label="Network problems pages"><button type="button" onClick={() => changePage(currentPage - 1)} disabled={currentPage === 1} aria-label="Previous page"><ChevronLeft size={15} /></button>{pageNumbers.map((number, index) => <span className="nlp-page-number-group" key={number}>{index > 0 && number - pageNumbers[index - 1] > 1 && <span className="nlp-page-ellipsis">…</span>}<button type="button" aria-label={`Page ${number}`} aria-current={currentPage === number ? 'page' : undefined} onClick={() => changePage(number)}>{number}</button></span>)}<button type="button" onClick={() => changePage(currentPage + 1)} disabled={currentPage === pageCount} aria-label="Next page"><ChevronRight size={15} /></button></nav>}</div>}
-        </>}
-      </main>
+          </div>
+          <NetworkCourseLink />
+        </aside>}
     </div>
   </div>;
 }

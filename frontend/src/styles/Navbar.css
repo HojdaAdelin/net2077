@@ -54,9 +54,14 @@
 }
 
 [data-theme="light"] .navbar {
-  --text-primary: #000;
-  --text-secondary: #000;
-  --text-muted: #000;
+  --text-secondary: #999999;
+  --accent-primary: #dbdbdb;
+}
+
+.navbar :is(
+  .nav-links > a, .nav-link-with-dropdown, .lang-btn, .profile-btn,
+  .theme-btn, .inbox-btn, .inventory-btn, .mobile-menu-btn
+) {
   color: var(--text-primary);
 }
 
