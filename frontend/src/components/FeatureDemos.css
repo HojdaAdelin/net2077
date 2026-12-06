@@ -8,12 +8,16 @@
 .fd-demo code { font-family: Consolas, 'Courier New', monospace; }
 .fd-demo button:focus-visible, .fd-demo select:focus-visible, .fd-demo a:focus-visible { outline: 2px solid var(--fd-accent); outline-offset: 4px; }
 .fd-demo button { font: inherit; cursor: pointer; }
-.fd-terminal { padding: 18px 0 21px 18px; border-left: 2px solid var(--fd-accent); background: linear-gradient(90deg, color-mix(in srgb, var(--fd-accent) 5%, transparent), transparent); }
-.fd-terminal-path { display: block; margin-bottom: 14px; color: var(--text-secondary); font: 10px Consolas, 'Courier New', monospace; }
-.fd-terminal > code { display: block; font-size: clamp(14px, 1.6vw, 18px); white-space: nowrap; }
-.fd-terminal > code > span { color: var(--text-secondary); margin-right: 4px; }
+.fd-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.fd-terminal { border: 1px solid var(--border); border-radius: 9px; background: var(--bg-primary); }
+.fd-terminal-path { display: flex; align-items: center; gap: 8px; padding: 9px 13px; border-bottom: 1px solid var(--border); color: var(--text-secondary); background: color-mix(in srgb, var(--fd-accent) 7%, transparent); font: 11px Consolas, 'Courier New', monospace; }
+.fd-terminal-path svg { color: var(--fd-accent); }
+.fd-terminal-run { padding: 13px; }
+.fd-terminal-line { display: flex; align-items: baseline; gap: 8px; font-size: clamp(13px, 1.5vw, 17px); white-space: nowrap; }
+.fd-terminal-line > span { color: var(--fd-accent); font-family: Consolas, 'Courier New', monospace; }
+.fd-terminal-list-command { margin-top: 10px; font-size: 11px; color: var(--text-secondary); }
 .fd-terminal b { color: var(--fd-accent); font-weight: 600; }
-.fd-ls { display: flex; align-items: center; flex-wrap: wrap; gap: 15px; margin-top: 18px; color: var(--text-secondary); font-size: 12px; }
+.fd-ls { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 6px; color: var(--text-secondary); font-size: 12px; }
 .fd-ls code { letter-spacing: 1px; }
 .fd-ls > span { color: var(--fd-accent); font-family: Consolas, 'Courier New', monospace; }
 .fd-permissions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 25px; }
@@ -32,22 +36,25 @@
 .fd-footnote > .fd-cta:hover { text-decoration: none; filter: brightness(.92); }
 @media (prefers-reduced-motion: reduce) { .fd-footnote > .fd-cta { transition: none; } }
 .fd-network-diagram { position: relative; padding-top: 10px; margin: 0 -8px 12px; }
-.fd-network-diagram > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.fd-network-wire { stroke: var(--border); stroke-width: 1.5; stroke-dasharray: 3 4; }
-.fd-network-nodes { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; text-align: center; }
+.fd-network-track { position: absolute; inset: 35px 16.6667% auto; }
+.fd-network-track::before { content: ''; display: block; border-top: 2px dashed var(--border); }
+.fd-network-nodes { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); text-align: center; }
 .fd-network-nodes > div { display: flex; flex-direction: column; align-items: center; min-width: 0; }
 .fd-network-nodes > div > span { display: flex; align-items: center; justify-content: center; width: 57px; height: 52px; margin-bottom: 11px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-primary); color: var(--text-secondary); }
 .fd-network-nodes strong { font-size: 10px; font-weight: 500; }
 .fd-network-nodes small { display: block; margin-top: 4px; color: var(--text-secondary); font: clamp(8px, .9vw, 10px) Consolas, 'Courier New', monospace; white-space: nowrap; }
-.fd-network.is-connected .fd-network-wire { stroke: var(--fd-accent); stroke-dasharray: none; }
+.fd-network:is(.is-connected, .is-sending) .fd-network-track::before { border-color: var(--fd-accent); }
+.fd-network.is-connected .fd-network-track::before { border-top-style: solid; }
 .fd-network.is-connected .fd-network-nodes > div > span { border-color: color-mix(in srgb, var(--fd-accent) 60%, var(--border)); color: var(--fd-accent); }
 .fd-network.is-blocked .fd-network-nodes > div:first-child > span { border-color: var(--error); color: var(--error); }
-.fd-packet { fill: var(--fd-accent); }
+.fd-packet { position: absolute; z-index: 1; top: 1px; left: 0; width: 9px; height: 9px; translate: -50% -50%; border-radius: 50%; background: var(--fd-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--fd-accent) 20%, transparent); }
+.fd-packet.is-lost { background: var(--error); box-shadow: 0 0 0 4px color-mix(in srgb, var(--error) 20%, transparent); }
 .fd-gateway { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 28px; }
 .fd-gateway label { color: var(--text-secondary); font-size: 11px; margin-right: auto; }
 .fd-gateway select { min-height: 34px; max-width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 5px; background: var(--bg-primary); color: var(--text-primary); font: 11px Consolas, 'Courier New', monospace; }
-.fd-gateway button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 7px 11px; border: 1px solid var(--fd-accent); border-radius: 5px; background: color-mix(in srgb, var(--fd-accent) 9%, transparent); color: var(--fd-accent); font-size: 11px; }
+.fd-gateway button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 86px; min-height: 34px; padding: 7px 11px; border: 1px solid var(--fd-accent); border-radius: 5px; background: color-mix(in srgb, var(--fd-accent) 9%, transparent); color: var(--fd-accent); font-size: 11px; }
 .fd-gateway button:hover { background: color-mix(in srgb, var(--fd-accent) 17%, transparent); }
+.fd-gateway button[aria-disabled="true"] { cursor: progress; }
 .fd-ping-output { display: flex; gap: 9px; margin-top: 16px; padding: 12px 0; min-height: 57px; font-size: 11px; line-height: 1.8; color: var(--text-secondary); }
 .fd-ping-output code { overflow-wrap: anywhere; }
 .fd-output-prompt { color: var(--fd-accent); }
@@ -59,7 +66,8 @@
 .fd-chip { fill: var(--bg-secondary); stroke: var(--text-secondary); stroke-width: .7; }
 .fd-chip-pin { stroke: var(--text-secondary); stroke-width: 1; }
 .fd-board-pad { fill: var(--fd-accent); opacity: .5; }
-.fd-signal-wire, .fd-resistor { stroke: var(--text-secondary); stroke-width: 1.5; }
+.fd-signal-wire { stroke: var(--text-secondary); stroke-width: 1.5; }
+.fd-signal-pulse { stroke: var(--fd-accent); stroke-width: 3; stroke-linecap: round; }
 .fd-return-wire { stroke: var(--border); stroke-width: 1.5; }
 .fd-led { fill: var(--bg-secondary); stroke: var(--text-secondary); stroke-width: 1.5; }
 .fd-led-shine { stroke: var(--text-secondary); stroke-width: 2; stroke-linecap: round; }
@@ -68,7 +76,7 @@
 .fd-embedded.is-high .fd-led { fill: #edb44d; stroke: #edb44d; }
 .fd-embedded.is-high .fd-led-shine { stroke: #fff0c6; }
 .fd-embedded.is-high .fd-led-glow { opacity: .12; }
-.fd-embedded.is-high .fd-signal-wire, .fd-embedded.is-high .fd-resistor { stroke: var(--fd-accent); }
+.fd-embedded.is-high .fd-signal-wire { stroke: var(--fd-accent); }
 .fd-pin-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 19px; }
 .fd-pin-controls > span { color: var(--text-secondary); font-size: 11px; }
 .fd-pin-controls > div { display: flex; gap: 5px; }
@@ -81,7 +89,6 @@
 .fd-code b { color: var(--fd-accent); font-weight: 500; }
 @media (max-width: 960px) and (min-width: 769px) {
   .fd-permissions { gap: 8px; }
-  .fd-terminal { padding-left: 10px; }
   .fd-gateway label { flex-basis: 100%; }
 }
 @media (max-width: 768px) {
@@ -94,4 +101,18 @@
   .fd-gateway label { flex-basis: 100%; }
   .fd-network-nodes small { font-size: 8px; }
 }
-@media (prefers-reduced-motion: reduce) { .fd-packet { display: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .fd-terminal-run.is-typing .fd-command { animation: fd-type-command 360ms steps(18, end) both; }
+  .fd-terminal-run.is-typing .fd-terminal-result { animation: fd-appear 140ms ease-out 360ms both; }
+  .fd-packet { animation: fd-ping-return var(--fd-packet-duration) linear both; }
+  .fd-packet.is-lost { animation-name: fd-ping-lost; }
+  .fd-signal-pulse { stroke-dasharray: .13 1; animation: fd-signal-flow 420ms ease-out both; }
+  .fd-led, .fd-led-shine, .fd-led-glow { transition: fill .16s ease, stroke .16s ease, opacity .16s ease; }
+  .fd-embedded.is-high :is(.fd-led, .fd-led-shine, .fd-led-glow) { transition-delay: .32s; }
+}
+@keyframes fd-type-command { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes fd-appear { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@keyframes fd-ping-return { 0%, 100% { left: 0; } 50% { left: 100%; } }
+@keyframes fd-ping-lost { 0% { left: 0; } 55%, 100% { left: 28%; } 75% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes fd-signal-flow { from { stroke-dashoffset: .13; } to { stroke-dashoffset: -1; } }
+@media (prefers-reduced-motion: reduce) { .fd-packet, .fd-signal-pulse { display: none; } }

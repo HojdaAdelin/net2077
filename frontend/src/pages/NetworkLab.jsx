@@ -3,7 +3,7 @@ import '../styles/NetworkStp.css';
 import { useContext, useEffect, useId, useMemo, useReducer, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { MousePointer2, Cable, Plus, Minus, Scan, ArrowUpRight, Settings2, FlaskConical, CircleHelp, Undo2, Redo2, TableProperties } from 'lucide-react';
-import { Maximize2, Minimize2, ListChecks, Search, X } from 'lucide-react';
+import { Maximize2, Minimize2, ListChecks, Search, ArrowDownUp, X } from 'lucide-react';
 import { AuthContext } from '../context/AuthContext';
 import NetworkDeviceArtwork from '../components/NetworkDeviceArtwork';
 import NetworkDeviceSettings from '../components/NetworkDeviceSettings';
@@ -11,6 +11,7 @@ import NetworkTools from '../components/NetworkTools';
 import NetworkInspector from '../components/NetworkInspector';
 import NetworkAddressTable from '../components/NetworkAddressTable';
 import NetworkWorkspaceGuide from '../components/NetworkWorkspaceGuide';
+import NetworkTopologyFiles from '../components/NetworkTopologyFiles';
 import { createNatExample } from '../../../backend/network/networkNatExample';
 import { settingsLessonGuide } from '../utils/networkCourseGuide';
 import { createNetworkHistory, networkHistoryReducer } from '../utils/networkHistory';
@@ -66,6 +67,7 @@ export function NetworkWorkspace({ initialTopology, problem, onTopologyChange, e
   const [isDragging, setIsDragging] = useState(false);
   const [settingsDeviceId, setSettingsDeviceId] = useState(null);
   const [addressTableOpen, setAddressTableOpen] = useState(false);
+  const [filesOpen, setFilesOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [lessonGuide, setLessonGuide] = useState(false);
   const [configurationGuide, setConfigurationGuide] = useState(null);
@@ -115,6 +117,20 @@ export function NetworkWorkspace({ initialTopology, problem, onTopologyChange, e
     setSettingsDeviceId(null);
     updateHistory({ type: direction });
     setMessage(direction === 'undo' ? 'Last workspace change undone.' : 'Workspace change restored.');
+  };
+
+  const importTopology = imported => {
+    playback.clear();
+    setHighlightedLinks([]);
+    setSelected(null);
+    setSource(null);
+    setSimulationSourceId('');
+    setSettingsDeviceId(null);
+    setTool('select');
+    setInspectorTab('device');
+    updateHistory({ type: 'replace', topology: imported });
+    setView(fitTopology(imported.devices, size.width, size.height));
+    setMessage('Topology imported. Use Undo to restore the previous topology.');
   };
 
   useEffect(() => { setHighlightedLinks([]); }, [topology]);
@@ -310,6 +326,7 @@ export function NetworkWorkspace({ initialTopology, problem, onTopologyChange, e
             <button type="button" aria-pressed={tool === 'cable'} onClick={() => chooseTool('cable')}><Cable size={16} />Cable</button>
             <button type="button" aria-pressed={inspectorTab === 'simulation'} onClick={() => setInspectorTab('simulation')}><FlaskConical size={15} />Simulate</button>
             <button type="button" aria-haspopup="dialog" onClick={() => setAddressTableOpen(true)}><TableProperties size={15} />Address table</button>
+            <button type="button" aria-haspopup="dialog" disabled={isDragging} onClick={() => setFilesOpen(true)}><ArrowDownUp size={15} />Import / Export</button>
             {objectives && <button type="button" className="nl-objectives-button" aria-haspopup="dialog" onClick={() => objectivesDialog.current.showModal()}><ListChecks size={16} />Objectives</button>}
             <div className="nl-history-tools" role="group" aria-label="Workspace history">
               <button type="button" className="nl-icon-button" disabled={!canUndo} onClick={() => restoreHistory('undo')} aria-label="Undo last change" title="Undo (Ctrl/⌘ Z)"><Undo2 size={16} /></button>
@@ -412,6 +429,7 @@ export function NetworkWorkspace({ initialTopology, problem, onTopologyChange, e
           setInspectorTab(guideReturnTab.current);
           requestAnimationFrame(() => guideButtonRef.current?.focus({ preventScroll: true }));
         }} />}
+      {filesOpen && <NetworkTopologyFiles topology={topology} problem={problem} canImport={!courseLesson} onImport={importTopology} onClose={() => setFilesOpen(false)} />}
       {objectives && <dialog ref={objectivesDialog} className="nl-objectives-dialog" onClick={event => { if (isDialogBackdropClick(event)) event.currentTarget.close(); }} aria-labelledby={`${gridId}-objectives-title`} onKeyDown={event => event.stopPropagation()}>
         <header>
           <h2 id={`${gridId}-objectives-title`}>Objectives</h2>

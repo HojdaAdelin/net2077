@@ -1,43 +1,45 @@
-/* LightVeil — full-page ambient background for the homepage in light mode.
-   Rendered via portal into document.body, z-index 0, pointer-events none. */
-
 .lightveil-root {
   position: fixed;
   inset: 0;
-  width: 100vw;
-  height: 100vh;
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
-  opacity: 0;
-  animation: lightveil-appear 1.4s ease 0.1s forwards;
+  background: #f7fbfc;
 }
 
-/* Fade the whole veil in after mount so the page doesn't flash */
-@keyframes lightveil-appear {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-
-/* The ASCII canvas fills the entire fixed layer */
-.lightveil-root .gradient-ascii-container,
-.lightveil-root .gradient-ascii-canvas {
-  width: 100%;
-  height: 100%;
-}
-
-/* White overlay that keeps page content legible over the effect.
-   Tune this opacity to dial how much of the ASCII bleeds through. */
-.lightveil-scrim {
+.lightveil-root::before,
+.lightveil-root::after {
+  content: '';
   position: absolute;
-  inset: 0;
-  background: rgba(248, 246, 255, 0.72);
-  pointer-events: none;
+  inset: -26% -34%;
+}
+
+.lightveil-root::before {
+  background:
+    radial-gradient(ellipse at 24% 43%, #c3ede8 0%, transparent 39%),
+    radial-gradient(ellipse at 78% 45%, #c7e4f6 0%, transparent 40%),
+    radial-gradient(ellipse at 53% 83%, #cbeee7 0%, transparent 45%);
+  animation: lightveil-current 24s ease-in-out infinite alternate;
+}
+
+.lightveil-root::after {
+  background:
+    radial-gradient(ellipse at 62% -12%, transparent 54%, rgb(255 255 255 / 54%) 61%, rgb(255 255 255 / 84%) 64%, transparent 71%),
+    radial-gradient(ellipse at 24% 103%, transparent 44%, rgb(42 157 183 / 11%) 51%, rgb(255 255 255 / 45%) 55%, transparent 62%);
+  animation: lightveil-ripple 18s ease-in-out infinite alternate;
+}
+
+@keyframes lightveil-current {
+  from { transform: translate(-5%, -2%) rotate(-7deg); }
+  to { transform: translate(7%, 4%) rotate(9deg) scale(1.09); }
+}
+
+@keyframes lightveil-ripple {
+  from { transform: translate(-2%, 1%) rotate(-16deg); }
+  to { transform: translate(4%, -5%) rotate(-4deg); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lightveil-root {
-    animation: none;
-    opacity: 1;
-  }
+  .lightveil-root::before,
+  .lightveil-root::after { animation: none; }
 }

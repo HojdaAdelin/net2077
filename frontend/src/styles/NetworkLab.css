@@ -101,6 +101,13 @@
 .nl-objectives-dialog .nlp-objective { font-size: 13px; }
 .nl-objectives-dialog .nlp-objective small { font-size: 12px; }
 .nl-objectives-dialog .nlp-objectives-check { margin-top: 20px; }
+.nl-topology-files form { margin: 16px 0 12px; padding-block: 14px; border-block: 1px solid var(--border); }
+.nl-topology-files label { display: grid; gap: 8px; font-size: 13px; font-weight: 600; }
+.nl-topology-files input[type="file"] { width: 100%; font: inherit; }
+.nl-topology-files p { margin: 10px 0; font-size: 12px; color: var(--text-secondary); }
+.nl-topology-files .nl-fit-button { border-color: var(--border); }
+.nl-topology-files .nl-fit-button:disabled { opacity: .5; cursor: default; }
+.nl-topology-files .nl-topology-file-error { color: var(--error); }
 .nl-canvas { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; cursor: grab; }
 .nl-canvas:focus { outline: none; }
 .nl-canvas:focus-visible { outline: 2px solid var(--nl-highlight); outline-offset: -3px; }

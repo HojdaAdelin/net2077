@@ -29,11 +29,104 @@
 
 /* ── Hero ── */
 .h-hero {
-  padding: 100px 0 80px;
+  padding: 100px 0 0;
   text-align: center;
-  border-bottom: 1px solid var(--border);
   position: relative;
   z-index: 1;
+}
+
+.h-network-preview {
+  --lab-border: #294147;
+  --lab-surface: #121b22;
+  --lab-art: #234044;
+  --lab-title: #f2f8f8;
+  --lab-copy: #b7c8ce;
+  --lab-accent: #8be4dd;
+  --lab-action-bg: #1b3238;
+  display: grid;
+  grid-template-columns: minmax(230px, .7fr) minmax(0, 1.3fr);
+  align-items: center;
+  position: relative;
+  isolation: isolate;
+  gap: clamp(8px, 2vw, 24px);
+  margin: clamp(28px, 4vw, 50px) auto 0;
+  padding: 14px clamp(18px, 3vw, 34px);
+  border: 1px solid var(--lab-border);
+  border-bottom: 0;
+  border-radius: 16px 16px 0 0;
+  background: radial-gradient(ellipse at 74% 66%, var(--lab-art), transparent 67%), var(--lab-surface);
+  color: var(--lab-title);
+  text-align: left;
+  text-decoration: none;
+  transition: border-color .2s ease;
+}
+
+[data-theme="light"] .h-network-preview {
+  --lab-border: #b9d1d1;
+  --lab-surface: #f7fbfb;
+  --lab-art: #d3eae8;
+  --lab-title: #172a33;
+  --lab-copy: #445964;
+  --lab-accent: #115c59;
+  --lab-action-bg: #e0f0ef;
+}
+
+.h-network-preview:is(:hover, :focus-visible) { border-color: var(--lab-accent); }
+.h-network-preview:focus-visible { outline: 2px solid var(--lab-accent); outline-offset: -4px; }
+.h-network-preview-copy { padding-block: 10px; }
+.h-network-preview-copy h2 {
+  margin: 0;
+  color: var(--lab-title);
+  font-size: clamp(24px, 3.2vw, 36px);
+  letter-spacing: -.045em;
+  line-height: 1.1;
+}
+.h-network-preview-copy p {
+  max-width: 32ch;
+  margin: 9px 0 15px;
+  color: var(--lab-copy);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.h-network-preview-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 1px solid var(--lab-border);
+  border-radius: 7px;
+  background: var(--lab-action-bg);
+  color: var(--lab-accent);
+  font-size: 12px;
+  font-weight: 650;
+}
+.h-network-preview-action svg { transition: transform .2s ease; }
+.h-network-preview:is(:hover, :focus-visible) .h-network-preview-action svg { transform: translateX(3px); }
+.h-network-preview-art { position: relative; }
+.h-network-preview-art::before {
+  content: '';
+  position: absolute;
+  inset: 5% 0;
+  z-index: -1;
+  background: radial-gradient(circle, var(--lab-border) 1px, transparent 1.5px) 0 0 / 15px 15px;
+  mask-image: radial-gradient(ellipse, #000 14%, transparent 73%);
+}
+.h-network-preview-art img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 10px 10px rgb(3 14 19 / 25%));
+}
+
+@media (max-width: 620px) {
+  .h-network-preview { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 15px 17px 8px; }
+  .h-network-preview-copy { padding-block: 0; }
+  .h-network-preview-copy p { max-width: none; margin-bottom: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .h-network-preview, .h-network-preview-action svg { transition: none; }
 }
 
 .h-badge {
@@ -860,7 +953,7 @@
 }
 
 @media (max-width: 768px) {
-  .h-hero { padding: 72px 0 56px; }
+  .h-hero { padding-top: 72px; }
   .h-section { padding: 56px 0; }
 
   .h-exams {
@@ -1753,29 +1846,23 @@ AcadNet Section ── */
    ═══════════════════════════════════════════════════════════════════════════ */
 
 [data-theme="light"] .hero-root {
-  /* Local colour tokens — richer, more saturated than the global light palette */
-  --h-lt-bg:            #f4f2fb;         /* very faint violet tint on base */
-  --h-lt-bg-alt:        #ede9f9;         /* section alt — perceptible but soft */
-  --h-lt-bg-card:       #ffffff;         /* cards pop against tinted bg */
-  --h-lt-border:        rgba(109, 40, 217, 0.14);  /* violet-tinted borders */
-  --h-lt-border-light:  rgba(109, 40, 217, 0.08);
-  --h-lt-text:          #1a1333;         /* deep indigo-black — high contrast */
-  --h-lt-text-sec:      #4b3f72;         /* mid-tone violet prose */
-  --h-lt-text-muted:    #8b7aad;         /* muted violet for labels */
-  --h-lt-accent:        #6d28d9;         /* primary violet accent */
-  --h-lt-accent-hover:  #5b21b6;
-  --h-lt-shadow:        rgba(109, 40, 217, 0.10);
-  --h-lt-shadow-hover:  rgba(109, 40, 217, 0.18);
+  --h-lt-bg:            #f7fbfc;
+  --h-lt-bg-alt:        #e6f2f4;
+  --h-lt-bg-card:       #fff;
+  --h-lt-border:        rgb(26 92 105 / 20%);
+  --h-lt-border-light:  rgb(26 92 105 / 10%);
+  --h-lt-text:          #172c37;
+  --h-lt-text-sec:      #344f5c;
+  --h-lt-text-muted:    #4b6570;
+  --h-lt-accent:        #125d63;
+  --h-lt-accent-hover:  #0c4851;
+  --h-lt-shadow:        rgb(21 79 91 / 12%);
+  --h-lt-shadow-hover:  rgb(21 79 91 / 20%);
 }
 
 /* ── Base surface ── */
 [data-theme="light"] .hero-root {
   background: var(--h-lt-bg);
-}
-
-/* ── Hero section ── */
-[data-theme="light"] .h-hero {
-  border-bottom-color: var(--h-lt-border);
 }
 
 [data-theme="light"] .h-title {
@@ -1793,7 +1880,7 @@ AcadNet Section ── */
 [data-theme="light"] .h-badge {
   color: var(--h-lt-text-muted);
   border-color: var(--h-lt-border);
-  background: rgba(109, 40, 217, 0.05);
+  background: rgba(26, 92, 105, 0.05);
 }
 
 /* CTA buttons */
@@ -1810,7 +1897,19 @@ AcadNet Section ── */
 
 [data-theme="light"] .h-btn-start-learning:hover {
   background: var(--h-lt-bg-alt);
-  border-color: rgba(109, 40, 217, 0.28);
+  border-color: rgba(26, 92, 105, 0.28);
+}
+
+[data-theme="light"] .h-btn-acadnet {
+  background: var(--h-lt-accent);
+  border-color: var(--h-lt-accent);
+  box-shadow: 0 4px 15px var(--h-lt-shadow);
+}
+
+[data-theme="light"] .h-btn-acadnet:hover {
+  background: var(--h-lt-accent-hover);
+  border-color: var(--h-lt-accent-hover);
+  box-shadow: 0 8px 25px var(--h-lt-shadow-hover);
 }
 
 [data-theme="light"] .h-btn-secondary {
@@ -1820,7 +1919,7 @@ AcadNet Section ── */
 
 [data-theme="light"] .h-btn-secondary:hover {
   background: var(--h-lt-bg-alt);
-  border-color: rgba(109, 40, 217, 0.28);
+  border-color: rgba(26, 92, 105, 0.28);
 }
 
 /* ── Stats stripe ── */
@@ -1875,7 +1974,7 @@ AcadNet Section ── */
 }
 
 [data-theme="light"] .h-track-card:hover {
-  border-color: rgba(109, 40, 217, 0.30);
+  border-color: rgba(26, 92, 105, 0.30);
   box-shadow: 0 6px 24px var(--h-lt-shadow-hover);
 }
 
@@ -1886,7 +1985,7 @@ AcadNet Section ── */
 }
 
 [data-theme="light"] .h-track-card:hover .h-track-circle {
-  background: rgba(109, 40, 217, 0.08);
+  background: rgba(26, 92, 105, 0.08);
 }
 
 [data-theme="light"] .h-track-title {
@@ -1898,7 +1997,7 @@ AcadNet Section ── */
 }
 
 [data-theme="light"] .h-tag {
-  background: rgba(109, 40, 217, 0.06);
+  background: rgba(26, 92, 105, 0.06);
   border-color: var(--h-lt-border);
   color: var(--h-lt-text-muted);
 }
@@ -1950,8 +2049,8 @@ AcadNet Section ── */
 }
 
 [data-theme="light"] .h-linux-chapter-item:hover {
-  background: rgba(109, 40, 217, 0.07);
-  border-color: rgba(109, 40, 217, 0.22);
+  background: rgba(26, 92, 105, 0.07);
+  border-color: rgba(26, 92, 105, 0.22);
 }
 
 [data-theme="light"] .h-linux-chapter-icon {
@@ -1985,7 +2084,7 @@ AcadNet Section ── */
 
 [data-theme="light"] .h-exam-card:hover {
   background: var(--h-lt-bg-alt);
-  border-color: rgba(109, 40, 217, 0.28);
+  border-color: rgba(26, 92, 105, 0.28);
 }
 
 [data-theme="light"] .h-exam-title {
@@ -2011,9 +2110,9 @@ AcadNet Section ── */
 }
 
 [data-theme="light"] .h-compare-th-account {
-  background: rgba(109, 40, 217, 0.07);
+  background: rgba(26, 92, 105, 0.07);
   color: var(--h-lt-accent);
-  border-left-color: rgba(109, 40, 217, 0.22);
+  border-left-color: rgba(26, 92, 105, 0.22);
 }
 
 [data-theme="light"] .h-compare-row-even td {
@@ -2026,11 +2125,11 @@ AcadNet Section ── */
 }
 
 [data-theme="light"] .h-compare-td-account::after {
-  background: rgba(109, 40, 217, 0.03);
+  background: rgba(26, 92, 105, 0.03);
 }
 
 [data-theme="light"] .h-compare-td-account {
-  border-left-color: rgba(109, 40, 217, 0.15);
+  border-left-color: rgba(26, 92, 105, 0.15);
 }
 
 [data-theme="light"] .h-compare-account-label {
@@ -2055,14 +2154,14 @@ AcadNet Section ── */
   background: linear-gradient(90deg,
     transparent 0%,
     var(--h-lt-accent) 30%,
-    #ec4899 50%,
+    #1d8576 50%,
     var(--h-lt-accent) 70%,
     transparent 100%);
   opacity: 0.45;
 }
 
 [data-theme="light"] .h-acadnet-subtitle-highlight {
-  background: linear-gradient(135deg, var(--h-lt-accent), #7c3aed, #ec4899);
+  background: linear-gradient(135deg, var(--h-lt-accent), #227189, #1d8576);
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -2075,7 +2174,7 @@ AcadNet Section ── */
 }
 
 [data-theme="light"] .h-acadnet-exam-card:hover {
-  border-color: rgba(109, 40, 217, 0.30);
+  border-color: rgba(26, 92, 105, 0.30);
   box-shadow: 0 4px 18px var(--h-lt-shadow-hover);
 }
 
@@ -2106,7 +2205,7 @@ AcadNet Section ── */
 }
 
 [data-theme="light"] .h-acadnet-domain-card:hover {
-  border-color: rgba(109, 40, 217, 0.26);
+  border-color: rgba(26, 92, 105, 0.26);
   box-shadow: 0 4px 20px var(--h-lt-shadow-hover);
 }
 
@@ -2132,8 +2231,8 @@ AcadNet Section ── */
 }
 
 [data-theme="light"] .h-acadnet-step:hover {
-  border-color: rgba(109, 40, 217, 0.28);
-  background: rgba(109, 40, 217, 0.05);
+  border-color: rgba(26, 92, 105, 0.28);
+  background: rgba(26, 92, 105, 0.05);
 }
 
 [data-theme="light"] .h-acadnet-step-title {
@@ -2153,8 +2252,8 @@ AcadNet Section ── */
 }
 
 [data-theme="light"] .h-acadnet-step-number {
-  background: linear-gradient(135deg, var(--h-lt-accent) 0%, #7c3aed 100%);
-  box-shadow: 0 4px 14px rgba(109, 40, 217, 0.30);
+  background: linear-gradient(135deg, var(--h-lt-accent) 0%, #227189 100%);
+  box-shadow: 0 4px 14px rgba(26, 92, 105, 0.30);
 }
 
 /* ── Partners ── */
@@ -2294,13 +2393,13 @@ AcadNet Section ── */
 }
 
 [data-theme="light"] .hero-root .h-stats-stripe {
-  background: rgba(248, 246, 255, 0.60);
+  background: rgb(247 251 252 / 72%);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
 
 [data-theme="light"] .hero-root .h-section-alt {
-  background: rgba(237, 233, 254, 0.55);
+  background: rgba(230, 242, 244, 0.55);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
 }
@@ -2317,11 +2416,11 @@ AcadNet Section ── */
 }
 
 [data-theme="light"] .hero-root .h-compare-th {
-  background: rgba(237, 233, 254, 0.70);
+  background: rgba(230, 242, 244, 0.70);
 }
 
 [data-theme="light"] .hero-root .h-compare-row-even td {
-  background: rgba(237, 233, 254, 0.45);
+  background: rgba(230, 242, 244, 0.45);
 }
 
 [data-theme="light"] .hero-root .h-linux-chapter-item,

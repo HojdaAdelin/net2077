@@ -9,6 +9,7 @@
   --border:#34343b;
   --tour-link-bg:#161619;
   --tour-dot:rgb(255 255 255 / 21%);
+  --error:#ff8b93;
   color:var(--text-primary);
   isolation:isolate;
 }
@@ -98,10 +99,15 @@
    position:absolute;
    inset:auto 0 -1px;
    height:2px;
-   background:var(--text-primary);
+   background:var(--tour-progress-color, #d9aa47);
    transform:scaleX(var(--tour-progress, 0));
    transform-origin:left;
  }
+ .tour:has(.tour-network:not([hidden])) { --tour-progress-color:#669edf; }
+ .tour:has(.tour-embedded:not([hidden])) { --tour-progress-color:#d782a9; }
+ [data-theme="light"] .tour { --tour-progress-color:#795015; }
+ [data-theme="light"] .tour:has(.tour-network:not([hidden])) { --tour-progress-color:#17568b; }
+ [data-theme="light"] .tour:has(.tour-embedded:not([hidden])) { --tour-progress-color:#176659; }
  .tour-scene:not([hidden])[data-entered] .tour-copy,
  .tour-scene:not([hidden])[data-entered] .tour-console {
    animation:tour-enter .52s cubic-bezier(.2,.7,.25,1) both;
@@ -118,11 +124,18 @@
 
 @media(prefers-reduced-motion:no-preference) {
  .tour-header[data-entered] { animation:tour-enter .45s ease-out both; }
+ .tour-scene[data-entered]:not([hidden]) :is(.fd-terminal, .fd-network-diagram, .fd-circuit) {
+   animation:tour-demo-enter .42s ease-out .12s both;
+ }
+ @keyframes tour-demo-enter {
+   from { opacity:.45; transform:translateY(7px); }
+   to { opacity:1; transform:none; }
+ }
  @keyframes tour-enter {
    from { opacity:0; transform:translateY(var(--tour-entry-y, 24px)); }
    to { opacity:1; transform:none; }
  }
 }
-@media(max-width:859px) and (prefers-reduced-motion:no-preference) {
+@media ((max-width:859px) or (max-height:739px)) and (prefers-reduced-motion:no-preference) {
  .tour-scene[data-entered] .tour-console { animation:tour-enter .45s ease-out both; }
 }

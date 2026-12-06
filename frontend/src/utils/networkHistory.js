@@ -25,6 +25,10 @@ export function networkHistoryReducer(state, action) {
     return { past: remember(state.past, state.present), present: state.future[0],
       future: state.future.slice(1), transaction: null };
   }
+  if (action.type === 'replace') {
+    if (state.transaction) return state;
+    return { past: remember(state.past, state.present), present: action.topology, future: [], transaction: null };
+  }
   if (action.type !== 'edit') return state;
   const operation = action.operation;
   // Pointer movement may fire many times within the same snapped grid position.

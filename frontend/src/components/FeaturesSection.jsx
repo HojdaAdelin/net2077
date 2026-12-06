@@ -81,7 +81,7 @@ export default function FeaturesSection() {
         </header>
         {chapters.map((c,i) => <article key={c.id} hidden={pinned && active !== i} className={'tour-scene tour-' + c.id}>
           <div className="tour-copy"><span>{c.name}</span><h3>{c.title}</h3><p>{c.text}</p><div className="tour-links">{c.links.map(([label,to]) => <Link key={to} to={to}>{label}<ArrowUpRight size={15}/></Link>)}</div></div>
-          <div className="tour-console"><FeatureDemo kind={c.id} reducedMotion={!pinned}/></div>
+          <div className="tour-console"><FeatureDemo kind={c.id} /></div>
         </article>)}
       </div>
     </div>

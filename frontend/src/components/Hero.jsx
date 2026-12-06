@@ -158,6 +158,16 @@ export default function Hero() {
               Prepare for AcadNet <ArrowRight size={16} />
             </Link>
           </div>
+          <Link to="/network-lab" className="h-network-preview" aria-labelledby="h-network-preview-title h-network-preview-action">
+            <div className="h-network-preview-copy">
+              <h2 id="h-network-preview-title">Network Lab</h2>
+              <p>Build topologies and simulate network traffic in your browser.</p>
+              <span id="h-network-preview-action" className="h-network-preview-action">Open lab <ArrowRight size={15} aria-hidden="true" /></span>
+            </div>
+            <div className="h-network-preview-art">
+              <img src="/network-lab-hero.webp" alt="" width="1440" height="480" decoding="async" />
+            </div>
+          </Link>
         </div>
       </section>
 
