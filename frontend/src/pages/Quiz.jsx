@@ -25,6 +25,7 @@ export default function Quiz({ isExam = false }) {
   const loadRequestRef = useRef(0);
   const finishingRef = useRef(false);
   const checkingRef = useRef(false);
+  const autoAdvanceRef = useRef(null);
   const [verifiedResult, setVerifiedResult] = useState(null);
   const [submissionError, setSubmissionError] = useState(null);
   const [questions, setQuestions] = useState([]);
@@ -61,6 +62,19 @@ export default function Quiz({ isExam = false }) {
   const [difficultyFilter, setDifficultyFilter] = useState(null); // null | 'easy' | 'medium' | 'hard'
   const [difficultyOpen, setDifficultyOpen] = useState(false);
 
+  const cancelAutoAdvance = useCallback(() => {
+    clearTimeout(autoAdvanceRef.current?.timer);
+    autoAdvanceRef.current = null;
+  }, []);
+
+  const goToQuestion = useCallback(index => {
+    cancelAutoAdvance();
+    setCurrentIndex(index);
+    setSidebarPage(Math.floor(index / SIDEBAR_PAGE_SIZE));
+  }, [cancelAutoAdvance]);
+
+  useEffect(() => cancelAutoAdvance, [cancelAutoAdvance]);
+
   // Questions displayed in sidebar/navigation — filtered by difficulty for non-exam/non-daily/non-random
   const canFilterDifficulty = !isExam && type !== 'daily' && mode !== 'random';
   const displayedQuestions = canFilterDifficulty && difficultyFilter
@@ -70,8 +84,7 @@ export default function Quiz({ isExam = false }) {
   // Keep currentIndex in bounds when filter changes
   useEffect(() => {
     if (currentIndex >= displayedQuestions.length && displayedQuestions.length > 0) {
-      setCurrentIndex(0);
-      setSidebarPage(0);
+      goToQuestion(0);
     }
   }, [difficultyFilter]);
 
@@ -138,6 +151,7 @@ export default function Quiz({ isExam = false }) {
 
   const handleFinishExam = useCallback(async (reason = 'manual') => {
     if (loading || showResults || finishingRef.current || checkingRef.current) return;
+    cancelAutoAdvance();
     finishingRef.current = true;
     setSubmissionError(null);
     try {
@@ -168,7 +182,7 @@ export default function Quiz({ isExam = false }) {
     } finally {
       finishingRef.current = false;
     }
-  }, [examDurationSeconds, isExam, showResults, timeLeft, type, selectedAnswers, user, updateUser, retryMode, loading]);
+  }, [cancelAutoAdvance, examDurationSeconds, isExam, showResults, timeLeft, type, selectedAnswers, user, updateUser, retryMode, loading]);
 
   useEffect(() => {
     if (!isExam || !examStarted || showResults) return;
@@ -233,8 +247,7 @@ export default function Quiz({ isExam = false }) {
     setSubmissionError(null);
     setVerifiedResult(null);
     setRetryMode(false);
-    setCurrentIndex(0);
-    setSidebarPage(0);
+    goToQuestion(0);
     setShowResults(false);
     attemptRef.current = null;
     setSelectedAnswers({});
@@ -495,6 +508,7 @@ export default function Quiz({ isExam = false }) {
 
   const handleStartExam = () => {
     if (!isExam) return;
+    cancelAutoAdvance();
     setExamStarted(true);
     setShowResults(false);
     setFinishReason(null);
@@ -540,6 +554,7 @@ export default function Quiz({ isExam = false }) {
 
   const handleRetryWrong = () => {
     if (wrongQuestions.length === 0) return;
+    cancelAutoAdvance();
     setRetryMode(true);
     submissionIdRef.current = createQuizSubmissionId();
     setQuestions(wrongQuestions);
@@ -575,18 +590,14 @@ export default function Quiz({ isExam = false }) {
   const handleNext = () => {
     if (isExam && !examStarted) return;
     if (currentIndex < displayedQuestions.length - 1) {
-      const next = currentIndex + 1;
-      setCurrentIndex(next);
-      setSidebarPage(Math.floor(next / SIDEBAR_PAGE_SIZE));
+      goToQuestion(currentIndex + 1);
     }
   };
 
   const handlePrevious = () => {
     if (isExam && !examStarted) return;
     if (currentIndex > 0) {
-      const prev = currentIndex - 1;
-      setCurrentIndex(prev);
-      setSidebarPage(Math.floor(prev / SIDEBAR_PAGE_SIZE));
+      goToQuestion(currentIndex - 1);
     }
   };
 
@@ -594,6 +605,10 @@ export default function Quiz({ isExam = false }) {
     if (checkingRef.current || finishingRef.current || (isExam && !examStarted)) return;
     const currentQuestion = displayedQuestions[currentIndex];
     if (!currentQuestion) return;
+    cancelAutoAdvance();
+    // Navigation can cancel the advance while the answer is still being checked.
+    const advance = { timer: null };
+    autoAdvanceRef.current = advance;
     checkingRef.current = true;
     setSubmissionError(null);
     try {
@@ -623,17 +638,17 @@ export default function Quiz({ isExam = false }) {
         if (!rewardResponse.ok) throw new Error(reward.message || 'Unable to save progress');
         if (reward.streak) updateUser({ streak: reward.streak });
       }
-      if (isCorrect && (isExam || type !== 'daily')) {
-        setTimeout(() => {
-          if (currentIndex < displayedQuestions.length - 1) {
-            const next = currentIndex + 1;
-            setCurrentIndex(next);
-            setSidebarPage(Math.floor(next / SIDEBAR_PAGE_SIZE));
-          }
+      const next = currentIndex + 1;
+      if (autoAdvanceRef.current === advance && isCorrect && (isExam || type !== 'daily') && next < displayedQuestions.length) {
+        advance.timer = setTimeout(() => {
+          if (autoAdvanceRef.current === advance) goToQuestion(next);
         }, 500);
       }
     } catch (error) { setSubmissionError(error.message); }
-    finally { checkingRef.current = false; }
+    finally {
+      if (autoAdvanceRef.current === advance && advance.timer === null) cancelAutoAdvance();
+      checkingRef.current = false;
+    }
   };
 
   // Keyboard navigation
@@ -648,15 +663,13 @@ export default function Quiz({ isExam = false }) {
         if (currentIndex < displayedQuestions.length - 1) {
           const next = currentIndex + 1;
           if (isExam && lockedQuestions[displayedQuestions[next]?._id]) return;
-          setCurrentIndex(next);
-          setSidebarPage(Math.floor(next / SIDEBAR_PAGE_SIZE));
+          goToQuestion(next);
         }
       } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
         if (currentIndex > 0) {
           const prev = currentIndex - 1;
           if (isExam && lockedQuestions[displayedQuestions[prev]?._id]) return;
-          setCurrentIndex(prev);
-          setSidebarPage(Math.floor(prev / SIDEBAR_PAGE_SIZE));
+          goToQuestion(prev);
         }
       } else if (e.key === 'Enter') {
         const currentQuestion = displayedQuestions[currentIndex];
@@ -761,8 +774,7 @@ export default function Quiz({ isExam = false }) {
                         className={`adv-filter-btn adv-filter-${d} ${difficultyFilter === d ? 'active' : ''}`}
                         onClick={() => {
                           setDifficultyFilter(prev => prev === d ? null : d);
-                          setCurrentIndex(0);
-                          setSidebarPage(0);
+                          goToQuestion(0);
                         }}
                       >
                         {d.charAt(0).toUpperCase() + d.slice(1)}
@@ -893,8 +905,7 @@ export default function Quiz({ isExam = false }) {
                       className={`adv-filter-btn adv-filter-${d} ${difficultyFilter === d ? 'active' : ''}`}
                       onClick={() => {
                         setDifficultyFilter(prev => prev === d ? null : d);
-                        setCurrentIndex(0);
-                        setSidebarPage(0);
+                        goToQuestion(0);
                       }}
                     >
                       {d.charAt(0).toUpperCase() + d.slice(1)}
@@ -930,8 +941,7 @@ export default function Quiz({ isExam = false }) {
                     disabled={disabledNav}
                     onClick={() => {
                       if (!disabledNav) {
-                        setCurrentIndex(idx);
-                        setSidebarPage(Math.floor(idx / SIDEBAR_PAGE_SIZE));
+                        goToQuestion(idx);
                       }
                     }}
                   >

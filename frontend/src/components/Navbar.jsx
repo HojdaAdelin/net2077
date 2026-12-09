@@ -12,7 +12,6 @@ import GoldIcon from './GoldIcon';
 import StreakIndicator from './StreakIndicator';
 import InboxDropdown from './InboxDropdown';
 import SupportButton from './SupportButton';
-import BuildNoteIndicator from './BuildNoteIndicator';
 import SavedContent from './SavedContent';
 import { API_URL } from '../config';
 import '../styles/Navbar.css';
@@ -486,7 +485,6 @@ export default function Navbar() {
                     onMessageClick={handleMessageClick}
                   />
                 </div>
-                <BuildNoteIndicator />
                 <StreakIndicator streak={user.streak} />
               </>
             ) : (
