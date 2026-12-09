@@ -11,7 +11,6 @@ import { Languages, ChevronDown, LogIn, Swords, UserPlus, Star,RotateCcw, LogOut
 import GoldIcon from './GoldIcon';
 import StreakIndicator from './StreakIndicator';
 import InboxDropdown from './InboxDropdown';
-import SupportButton from './SupportButton';
 import SavedContent from './SavedContent';
 import { API_URL } from '../config';
 import '../styles/Navbar.css';

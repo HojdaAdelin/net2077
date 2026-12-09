@@ -16,162 +16,6 @@ import { API_URL } from '../config';
 import QuestionTitle from '../components/QuestionTitle';
 import '../styles/RootDashboard.css';
 
-const STATUS_LABELS = { open: 'Open', 'in-progress': 'In Progress', closed: 'Closed' };
-const STATUS_COLORS = { open: '#f59e0b', 'in-progress': '#3b82f6', closed: '#10b981' };
-const TYPE_LABELS = { bug: 'Bug', enhancement: 'Feature' };
-
-/* ─── Support Panel ─── */
-function SupportPanel() {
-  const [requests, setRequests] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [selected, setSelected] = useState(null);
-  const [filter, setFilter] = useState('all');
-  const [updating, setUpdating] = useState(false);
-  const [replyText, setReplyText] = useState('');
-  const [replySending, setReplySending] = useState(false);
-  const [replyMsg, setReplyMsg] = useState('');
-  const [goldAmount, setGoldAmount] = useState('');
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await fetch(`${API_URL}/support/all`, { credentials: 'include' });
-      const data = await res.json();
-      setRequests(data.requests || []);
-    } finally { setLoading(false); }
-  }, []);
-
-  useEffect(() => { load(); }, [load]);
-
-  const handleStatus = async (id, status) => {
-    setUpdating(true);
-    await fetch(`${API_URL}/support/${id}/status`, {
-      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-      credentials: 'include', body: JSON.stringify({ status })
-    });
-    setRequests(prev => prev.map(r => r._id === id ? { ...r, status } : r));
-    if (selected?._id === id) setSelected(prev => ({ ...prev, status }));
-    setUpdating(false);
-  };
-
-  const handleDelete = async (id) => {
-    if (!confirm('Delete this request?')) return;
-    await fetch(`${API_URL}/support/${id}`, { method: 'DELETE', credentials: 'include' });
-    setRequests(prev => prev.filter(r => r._id !== id));
-    if (selected?._id === id) setSelected(null);
-  };
-
-  const handleReply = async () => {
-    if (!replyText.trim()) return;
-    setReplySending(true); setReplyMsg('');
-    try {
-      const res = await fetch(`${API_URL}/support/${selected._id}/reply`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        credentials: 'include', body: JSON.stringify({ description: replyText })
-      });
-      if (res.ok) { setReplyMsg('Reply sent!'); setReplyText(''); }
-      else setReplyMsg('Failed to send.');
-    } catch { setReplyMsg('Network error.'); }
-    finally { setReplySending(false); }
-  };
-
-  const handleApplyGold = async () => {
-    const amount = parseInt(goldAmount);
-    if (!amount || amount <= 0) return;
-    const res = await fetch(`${API_URL}/support/${selected._id}/gold`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      credentials: 'include', body: JSON.stringify({ amount })
-    });
-    if (res.ok) {
-      setReplyText(prev => prev ? `${prev}\n🪙 ${amount} gold recompensation` : `🪙 ${amount} gold recompensation`);
-      setGoldAmount(''); setReplyMsg(`+${amount} gold awarded!`);
-    }
-  };
-
-  const filtered = filter === 'all' ? requests : requests.filter(r => r.status === filter);
-
-  if (selected) return (
-    <div className="rd-detail">
-      <button className="rd-back" onClick={() => { setSelected(null); setReplyMsg(''); setReplyText(''); }}>
-        ← Back to list
-      </button>
-      <div className="rd-detail-header">
-        <span className="rd-type-badge" data-type={selected.type}>{TYPE_LABELS[selected.type]}</span>
-        <span className="rd-status-badge" style={{ background: STATUS_COLORS[selected.status] }}>{STATUS_LABELS[selected.status]}</span>
-      </div>
-      <h3 className="rd-detail-title">{selected.title}</h3>
-      <div className="rd-detail-meta">
-        <span><Users size={13} /> {selected.username}</span>
-        <span><Clock size={13} /> {new Date(selected.createdAt).toLocaleString()}</span>
-      </div>
-      <p className="rd-detail-desc">{selected.description}</p>
-      <div className="rd-status-group">
-        {['open', 'in-progress', 'closed'].map(s => (
-          <button key={s} className={`rd-status-btn ${selected.status === s ? 'active' : ''}`}
-            style={selected.status === s ? { background: STATUS_COLORS[s], borderColor: STATUS_COLORS[s], color: '#fff' } : {}}
-            onClick={() => handleStatus(selected._id, s)} disabled={updating}>
-            {STATUS_LABELS[s]}
-          </button>
-        ))}
-        <button className="rd-delete-btn" onClick={() => handleDelete(selected._id)}>
-          <Trash2 size={14} /> Delete
-        </button>
-      </div>
-      <div className="rd-reply-box">
-        <div className="rd-reply-label">Reply to user</div>
-        <div className="rd-gold-row">
-          <input type="number" className="rd-gold-input" placeholder="Gold amount" value={goldAmount}
-            min={1} max={10000} onChange={e => setGoldAmount(e.target.value)} />
-          <button className="rd-gold-btn" onClick={handleApplyGold} disabled={!goldAmount || parseInt(goldAmount) <= 0}>
-            🪙 Apply
-          </button>
-        </div>
-        <textarea className="rd-reply-textarea" rows={4} maxLength={2000} placeholder="Write your response..."
-          value={replyText} onChange={e => { setReplyText(e.target.value); setReplyMsg(''); }} />
-        <div className="rd-reply-footer">
-          <small>{replyText.length}/2000</small>
-          <button className="rd-send-btn" onClick={handleReply} disabled={replySending || !replyText.trim()}>
-            <Send size={14} /> {replySending ? 'Sending...' : 'Send to Inbox'}
-          </button>
-        </div>
-        {replyMsg && <div className={`rd-msg ${replyMsg.includes('sent') || replyMsg.includes('gold') ? 'success' : 'error'}`}>{replyMsg}</div>}
-      </div>
-    </div>
-  );
-
-  return (
-    <div className="rd-support">
-      <div className="rd-toolbar">
-        <div className="rd-filter-tabs">
-          {['all', 'open', 'in-progress', 'closed'].map(f => (
-            <button key={f} className={`rd-filter-tab ${filter === f ? 'active' : ''}`} onClick={() => setFilter(f)}>
-              {f === 'all' ? 'All' : STATUS_LABELS[f]}
-              <span className="rd-filter-count">{f === 'all' ? requests.length : requests.filter(r => r.status === f).length}</span>
-            </button>
-          ))}
-        </div>
-        <button className="rd-refresh-btn" onClick={load}><RefreshCw size={15} /></button>
-      </div>
-      {loading ? <div className="rd-loading">Loading...</div>
-        : filtered.length === 0 ? <div className="rd-empty">No requests found</div>
-        : (
-          <div className="rd-list">
-            {filtered.map(r => (
-              <div key={r._id} className="rd-item" onClick={() => setSelected(r)}>
-                <div className="rd-item-top">
-                  <span className="rd-type-badge small" data-type={r.type}>{TYPE_LABELS[r.type]}</span>
-                  <span className="rd-status-dot" style={{ background: STATUS_COLORS[r.status] }} />
-                </div>
-                <div className="rd-item-title">{r.title}</div>
-                <div className="rd-item-meta"><span>{r.username}</span><span>{new Date(r.createdAt).toLocaleDateString()}</span></div>
-              </div>
-            ))}
-          </div>
-        )}
-    </div>
-  );
-}
-
 /* ─── Build Note Panel ─── */
 function BuildNotePanel() {
   const [note, setNote] = useState(null);
@@ -1824,7 +1668,6 @@ function UserManagementPanel() {
 
 /* ─── Main Dashboard ─── */
 const TABS = [
-  { id: 'support',   label: 'Support',    icon: Users },
   { id: 'buildnote', label: 'Build Note', icon: Megaphone },
   { id: 'updates',   label: 'Updates',    icon: FileText },
   { id: 'questions', label: 'Questions',  icon: Settings },
@@ -1841,7 +1684,7 @@ const TABS = [
 export default function RootDashboard() {
   const { user } = useContext(AuthContext);
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState('support');
+  const [activeTab, setActiveTab] = useState('updates');
 
   useEffect(() => {
     if (!user || user.role !== 'root') navigate('/');
@@ -1871,7 +1714,6 @@ export default function RootDashboard() {
           </nav>
 
           <main className="rd-content">
-            {activeTab === 'support'   && <SupportPanel />}
             {activeTab === 'buildnote' && <BuildNotePanel />}
             {activeTab === 'updates'   && <UpdatesPanel />}
             {activeTab === 'questions' && <QuestionsPanel onManageNetwork={() => setActiveTab('networklab')} />}
