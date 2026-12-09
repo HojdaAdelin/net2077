@@ -1,6 +1,5 @@
 ﻿import { useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowLeft, ChevronLeft, ChevronRight, CircleHelp, Inbox, LockKeyhole, MessageSquare, Plus, X } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, CircleHelp, Inbox, MessageSquare, Plus, X } from 'lucide-react';
 import { AuthContext } from '../context/AuthContext';
 import { isDialogBackdropClick } from '../utils/dialogBackdrop';
 import { lockModalScroll } from '../utils/modalScrollLock';
@@ -83,13 +82,13 @@ function RequestList({ queue, rows, selected, status, onStatus, onSelect, onNew,
 
 function SupportCenter({ user, unread, refreshUnread, onClose }) {
   const dialog = useRef(null);
-  const admin = user?.role === 'root';
+  const admin = user.role === 'root';
   const [queue, setQueue] = useState(admin);
   const [selected, setSelected] = useState(null);
   const [creating, setCreating] = useState(false);
   const [status, setStatus] = useState('all');
   const [page, setPage] = useState(1);
-  const listPath = user ? (queue ? '/all' : '') + `?page=${page}&status=${status}` : null;
+  const listPath = (queue ? '/all' : '') + `?page=${page}&status=${status}`;
   const { data: list, error, refresh } = useSupportResource(listPath, 15000);
   const closeThread = () => { setSelected(null); setCreating(false); };
   const changed = useCallback(() => { refresh(); refreshUnread(); }, [refresh, refreshUnread]);
@@ -116,34 +115,31 @@ function SupportCenter({ user, unread, refreshUnread, onClose }) {
       <h2 id="support-title">Support</h2>
       <button className="support-icon support-close" type="button" onClick={onClose} aria-label="Close support"><X size={21} /></button>
     </header>
-    {!user ? <div className="support-empty"><LockKeyhole size={28} aria-hidden="true" /><h3>Sign in to contact support</h3>
-      <Link to="/login" className="support-primary" onClick={onClose}>Log in</Link></div> : <>
-      {admin && <div className="support-scope" role="group" aria-label="Support views">
-        <button type="button" aria-pressed={queue} onClick={() => setScope(true)}><Inbox size={16} />Request queue{unread.queue > 0 && <span className="support-dot"><span className="support-sr-only">Unread requests</span></span>}</button>
-        <button type="button" aria-pressed={!queue} onClick={() => setScope(false)}><MessageSquare size={16} />My requests{unread.personal > 0 && <span className="support-dot"><span className="support-sr-only">Unread messages</span></span>}</button>
+    {admin && <div className="support-scope" role="group" aria-label="Support views">
+      <button type="button" aria-pressed={queue} onClick={() => setScope(true)}><Inbox size={16} />Request queue{unread.queue > 0 && <span className="support-dot"><span className="support-sr-only">Unread requests</span></span>}</button>
+      <button type="button" aria-pressed={!queue} onClick={() => setScope(false)}><MessageSquare size={16} />My requests{unread.personal > 0 && <span className="support-dot"><span className="support-sr-only">Unread messages</span></span>}</button>
+    </div>}
+    <div className={`support-workspace${(selected || creating) ? ' has-detail' : ''}`}>
+      <RequestList queue={queue} rows={list?.requests} selected={selected} status={status}
+        onStatus={value => { setStatus(value); setPage(1); }} onPage={setPage} page={list?.page ?? page}
+        lastPage={list?.lastPage ?? 1} error={error} refresh={refresh}
+        onSelect={id => { setCreating(false); setSelected(id); }}
+        onNew={() => { setSelected(null); setCreating(true); }} />
+      {creating && <NewRequest onBack={closeThread} onCreate={id => {
+        setCreating(false); setStatus('all'); setPage(1); setSelected(id); changed();
+      }} />}
+      {selected && <SupportConversation key={`${queue}:${selected}`} id={selected} queue={queue} onBack={closeThread} onChanged={changed} />}
+      {!selected && !creating && <div className="support-empty support-select">
+        <MessageSquare size={26} aria-hidden="true" />
+        <h3>{queue ? 'Select a request from the queue' : 'Select a request to see the conversation'}</h3>
       </div>}
-      <div className={`support-workspace${(selected || creating) ? ' has-detail' : ''}`}>
-        <RequestList queue={queue} rows={list?.requests} selected={selected} status={status}
-          onStatus={value => { setStatus(value); setPage(1); }} onPage={setPage} page={list?.page ?? page}
-          lastPage={list?.lastPage ?? 1} error={error} refresh={refresh}
-          onSelect={id => { setCreating(false); setSelected(id); }}
-          onNew={() => { setSelected(null); setCreating(true); }} />
-        {creating && <NewRequest onBack={closeThread} onCreate={id => {
-          setCreating(false); setStatus('all'); setPage(1); setSelected(id); changed();
-        }} />}
-        {selected && <SupportConversation key={`${queue}:${selected}`} id={selected} queue={queue} onBack={closeThread} onChanged={changed} />}
-        {!selected && !creating && <div className="support-empty support-select">
-          <MessageSquare size={26} aria-hidden="true" />
-          <h3>{queue ? 'Select a request from the queue' : 'Select a request to see the conversation'}</h3>
-        </div>}
-      </div>
-    </>}
+    </div>
   </dialog>;
 }
 
 function SupportLauncher({ user }) {
   const [open, setOpen] = useState(false);
-  const { data, refresh } = useSupportResource(user ? '/unread' : null, 30000);
+  const { data, refresh } = useSupportResource('/unread', 30000);
   const unread = data ?? { personal: 0, queue: 0 };
   const hasUnread = unread.personal > 0 || unread.queue > 0;
   const [position, setPosition] = useState(null);
@@ -191,5 +187,6 @@ function SupportLauncher({ user }) {
 
 export default function SupportButton() {
   const { user } = useContext(AuthContext);
-  return <SupportLauncher key={`${user?.id ?? 'guest'}:${user?.role ?? ''}`} user={user} />;
+  if (!user) return null;
+  return <SupportLauncher key={`${user.id}:${user.role}`} user={user} />;
 }

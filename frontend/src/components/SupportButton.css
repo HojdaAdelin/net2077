@@ -82,7 +82,6 @@
 }
 .support-modal[open] { display: flex; }
 [data-theme="light"] .support-modal { color-scheme: light; }
-.support-modal:not(:has(.support-workspace)) { width: min(420px, calc(100% - 32px)); height: auto; }
 .support-modal::backdrop { background: rgb(4 13 24 / 63%); }
 
 .support-header {
