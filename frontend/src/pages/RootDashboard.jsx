@@ -1086,11 +1086,16 @@ function SeasonPanel() {
     try {
       const res = await fetch(`${API_URL}/competitive/trigger-reset`, {
         method: 'POST', credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ periodNumber: currentPeriod }),
+        signal: AbortSignal.timeout(15000),
       });
       const data = await res.json();
       if (data.success) setResetMsg(`✓ ${data.message}`);
       else setResetMsg(data.message || 'Error');
-    } catch { setResetMsg('Network error'); }
+    } catch (error) {
+      setResetMsg(error.name === 'TimeoutError' ? 'Reset confirmation timed out. Refresh the season before retrying.' : 'Network error');
+    }
     finally { setResetLoading(false); }
   };
 

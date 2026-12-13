@@ -1,4 +1,4 @@
-import { useState, useEffect, useContext, useRef } from 'react';
+import { useState, useEffect, useContext } from 'react';
 import { Link } from 'react-router-dom';
 import { Zap, Clock } from 'lucide-react';
 import GoldIcon from '../components/GoldIcon';
@@ -19,50 +19,63 @@ export default function Season() {
   const [competitiveData, setCompetitiveData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [timeRemaining, setTimeRemaining] = useState('');
-  const fetchingRef = useRef(false);
-
   useEffect(() => {
-    fetchCompetitiveLeaderboard();
+    const controller = new AbortController();
+    let endDate = null;
+    let retryAt = 0;
+    let fetching = false;
+    let failed = false;
+
+    const updateCountdown = (now) => {
+      if (endDate === null) return false;
+      const remaining = endDate - now;
+      if (remaining <= 0) {
+        if (!failed) setTimeRemaining('Resetting...');
+        return false;
+      }
+
+      const h = Math.floor(remaining / 3600000);
+      const m = Math.floor((remaining % 3600000) / 60000);
+      const s = Math.floor((remaining % 60000) / 1000);
+      setTimeRemaining(`${h}h ${m}m ${s}s`);
+      return true;
+    };
+
+    const update = async () => {
+      const now = Date.now();
+      if (updateCountdown(now) || fetching || now < retryAt) return;
+      fetching = true;
+      try {
+        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]);
+        const res = await fetch(`${API_URL}/competitive/leaderboard`, { signal });
+        if (!res.ok) throw new Error('Season status unavailable');
+        const data = await res.json();
+        if (controller.signal.aborted) return;
+        const nextEndDate = Date.parse(data.endDate);
+        if (!Number.isFinite(nextEndDate)) throw new Error('Invalid season end date');
+        endDate = nextEndDate;
+        failed = false;
+        updateCountdown(Date.now());
+        setCompetitiveData(data);
+      } catch {
+        if (!controller.signal.aborted) {
+          failed = true;
+          setTimeRemaining('Season status unavailable. Retrying...');
+        }
+      } finally {
+        fetching = false;
+        retryAt = Date.now() + 5000;
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    };
+
+    update();
+    const interval = setInterval(update, 1000);
+    return () => {
+      clearInterval(interval);
+      controller.abort();
+    };
   }, []);
-
-  useEffect(() => {
-    if (!competitiveData) return;
-    const interval = setInterval(updateTimeRemaining, 1000);
-    return () => clearInterval(interval);
-  }, [competitiveData]);
-
-  const updateTimeRemaining = () => {
-    if (!competitiveData) return;
-    const remaining = new Date(competitiveData.endDate).getTime() - Date.now();
-    if (remaining <= 0) {
-      setTimeRemaining('Resetting...');
-      if (!fetchingRef.current) fetchCompetitiveLeaderboard();
-      return;
-    }
-    const h = Math.floor(remaining / 3600000);
-    const m = Math.floor((remaining % 3600000) / 60000);
-    const s = Math.floor((remaining % 60000) / 1000);
-    setTimeRemaining(`${h}h ${m}m ${s}s`);
-  };
-
-  const fetchCompetitiveLeaderboard = async (retries = 2) => {
-    if (fetchingRef.current) return;
-    fetchingRef.current = true;
-    try {
-      const res = await fetch(`${API_URL}/competitive/leaderboard`);
-      if (!res.ok) throw new Error();
-      const data = await res.json();
-      setCompetitiveData(data);
-    } catch {
-      if (retries > 0) setTimeout(() => {
-        fetchingRef.current = false;
-        fetchCompetitiveLeaderboard(retries - 1);
-      }, 1500);
-    } finally {
-      fetchingRef.current = false;
-      setLoading(false);
-    }
-  };
 
   return (
     <div className="season-page">
@@ -81,7 +94,7 @@ export default function Season() {
           <div className="season-header-right">
             <div className="season-timer">
               <Clock size={15} />
-              <span>{loading ? '...' : timeRemaining}</span>
+              <span>{loading ? 'Loading...' : timeRemaining}</span>
             </div>
           </div>
         </div>

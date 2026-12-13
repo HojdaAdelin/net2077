@@ -3,7 +3,7 @@ import '../styles/NetworkStp.css';
 import { useContext, useEffect, useId, useMemo, useReducer, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { MousePointer2, Cable, Plus, Minus, Scan, ArrowUpRight, Settings2, FlaskConical, CircleHelp, Undo2, Redo2, TableProperties } from 'lucide-react';
-import { Maximize2, Minimize2, ListChecks, Search, ArrowDownUp, X } from 'lucide-react';
+import { Activity, Network, Maximize2, Minimize2, ListChecks, Search, ArrowDownUp, X } from 'lucide-react';
 import { AuthContext } from '../context/AuthContext';
 import NetworkDeviceArtwork from '../components/NetworkDeviceArtwork';
 import NetworkDeviceSettings from '../components/NetworkDeviceSettings';
@@ -61,7 +61,7 @@ export function NetworkWorkspace({ initialTopology, problem, onTopologyChange, e
   const [selected, setSelected] = useState(null);
   const [source, setSource] = useState(null);
   const [cursor, setCursor] = useState({ x: 0, y: 0 });
-  const [message, setMessage] = useState('Add a device to begin.');
+  const [message, setMessage] = useState(initialTopology?.devices.length ? 'Select a device to inspect its interfaces.' : 'Add a device to begin.');
   const [view, setView] = useState({ x: 0, y: 0, zoom: 1 });
   const [size, setSize] = useState({ width: 1000, height: 650 });
   const [isDragging, setIsDragging] = useState(false);
@@ -355,6 +355,10 @@ export function NetworkWorkspace({ initialTopology, problem, onTopologyChange, e
           ); })}</div></div>)}</div>}
         </aside>
         <section className="nl-editor" aria-label="Topology editor">
+          <header className="nl-editor-heading">
+            <h2><Network size={15} aria-hidden="true" />Topology</h2>
+            <span className="nl-topology-count">{topology.devices.length} devices<span>&middot;</span>{topology.cables.length} cables</span>
+          </header>
           <div className={`nl-stage${isDragging ? ' is-dragging' : ''}${tool === 'cable' ? ' is-cabling' : ''}`} ref={stageRef}>
             <svg className="nl-canvas" ref={svgRef} tabIndex={0} role="application" aria-label="Network topology. Drag devices to move them. Click two ports to connect them. Use arrow keys to move a selected device." viewBox={`${view.x} ${view.y} ${size.width / view.zoom} ${size.height / view.zoom}`} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={finishPointer} onPointerCancel={finishPointer} onLostPointerCapture={finishPointer}>
               <defs><pattern id={gridId} width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.8" className="nl-grid-dot" /></pattern></defs>
@@ -395,10 +399,17 @@ export function NetworkWorkspace({ initialTopology, problem, onTopologyChange, e
               })}
               <PacketMarker playback={playback} topology={topology} />
             </svg>
-            {!topology.devices.length && <div className="nl-empty-canvas"><div className="nl-empty-art"><NetworkDeviceArtwork type="pc" /><NetworkDeviceArtwork type="switch" /><NetworkDeviceArtwork type="router" /></div><h2>Your network starts here.</h2><p>Add a device from the panel, then connect its ports.</p><span><ArrowUpRight size={14} />Drag to arrange. Connect to build.</span></div>}
-            <div className="nl-canvas-caption"><span />TOPOLOGY WORKSPACE</div>
+            {!topology.devices.length && <div className="nl-empty-canvas">
+              <div className="nl-empty-art" aria-hidden="true"><NetworkDeviceArtwork type="pc" /><i /><NetworkDeviceArtwork type="switch" /><i /><NetworkDeviceArtwork type="router" /></div>
+              <h2>{devicesEditable ? 'Build a topology' : 'Empty topology'}</h2>
+              {devicesEditable && <><p>Choose devices from the library and connect their Ethernet ports.</p>
+                <button type="button" className="nl-first-device" onClick={() => addDevice('pc')}><Plus size={15} />Add a PC</button></>}
+            </div>}
           </div>
-          <div className="nl-statusbar"><span role="status" aria-live="polite">{message}</span><span className="nl-topology-count">{topology.devices.length} devices<span>·</span>{topology.cables.length} cables</span></div>
+          <div className={`nl-statusbar${playback.event ? ' is-simulating' : ''}`}>
+            {playback.event ? <Activity size={15} /> : tool === 'cable' ? <Cable size={15} /> : <MousePointer2 size={14} />}
+            <span role="status">{playback.event ? `${playback.event.phase} \u00b7 ${playback.event.message}` : message}</span>
+          </div>
         </section>
         <aside ref={inspectorRef} className="nl-right-panel" aria-label="Network inspector">
           <div className="nl-inspector-tabs" role="tablist" aria-label="Inspector views">{[['device', 'Device', Settings2], ['simulation', 'Simulation', FlaskConical]].map(([id, label, Icon]) => <button key={id} type="button" role="tab" id={`${gridId}-${id}-tab`} aria-selected={inspectorTab === id} aria-controls={`${gridId}-${id}-panel`} tabIndex={inspectorTab === id ? 0 : -1} onKeyDown={event => { if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) { event.preventDefault(); const next = event.key === 'Home' ? 'device' : event.key === 'End' ? 'simulation' : id === 'device' ? 'simulation' : 'device'; setInspectorTab(next); document.getElementById(`${gridId}-${next}-tab`)?.focus(); } }} onClick={() => setInspectorTab(id)}><Icon size={14} />{label}{id === 'simulation' && playback.playing && <span className="nl-tab-running" />}</button>)}</div>
@@ -409,7 +420,7 @@ export function NetworkWorkspace({ initialTopology, problem, onTopologyChange, e
             <div role="tabpanel" id={`${gridId}-simulation-panel`} aria-labelledby={`${gridId}-simulation-tab`} hidden={inspectorTab !== 'simulation'}>
               <NetworkTools topology={topology} sourceId={simulationSourceId} sourceEditable={editable(simulationSourceId)} onSourceChange={setSimulationSourceId} activeResult={playback.session} onReset={() => { playback.clear(); setHighlightedLinks([]); }} onResult={result => { setHighlightedLinks(result.links); setMessage(result.message); playback.start(result); }} onDHCP={(id, config) => { const device = topology.devices.find(item => item.id === id); dispatch({ type: 'configure', id, settings: { name: device.name, config } }); }} />
               <PacketControls playback={playback} topology={topology} />
-              <div className="nl-simulation-legend"><span><i className="nl-legend-route" />Packet / route</span><span><i className="nl-legend-blocked" />Blocked</span></div>
+              <div className="nl-simulation-legend"><span><i className="nl-legend-route" />Traced route</span><span><i className="nl-legend-delivered" />Delivered</span><span><i className="nl-legend-blocked" />Blocked</span></div>
             </div>
           </div>
         </aside>

@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Play, Pause, SkipForward, RotateCcw } from 'lucide-react';
-import { portPosition } from '../utils/networkTopology';
+import { cablePath, portPosition } from '../utils/networkTopology';
 
 export function usePacketPlayback() {
   const [session, setSession] = useState(null);
@@ -35,6 +35,7 @@ export function usePacketPlayback() {
   const finished = Boolean(session && position.index === session.trace.length - 1 && position.progress === 1);
   return { session, playing, ...position, finished, event: session?.trace[position.index], start, clear, replay,
     toggle: () => { if (finished) setPosition({ index: 0, progress: 0 }); setPlaying(value => !value); },
+    seek: index => { setPlaying(false); setPosition({ index, progress: 1 }); },
     next: () => {
       setPlaying(false);
       setPosition(previous => previous.progress < 1 ? { ...previous, progress: 1 } :
@@ -54,7 +55,9 @@ export function PacketControls({ playback, topology }) {
       <button type="button" className="nl-secondary-button" onClick={playback.replay}><RotateCcw size={14} />Restart</button>
       <span className="nl-packet-phase">{event.protocol?.toUpperCase()} · {event.phase}</span>
     </div>
-    <progress className="nl-packet-progress" value={index + playback.progress} max={session.trace.length} aria-label="Packet simulation progress" />
+    <input className="nl-packet-timeline" type="range" min="0" max={session.trace.length - 1} value={index}
+      disabled={session.trace.length < 2} aria-label="Simulation step" aria-valuetext={`Step ${index + 1} of ${session.trace.length}, ${event.phase}`}
+      onChange={event => playback.seek(Number(event.target.value))} />
     <p role="status">{event.message}</p>
     <details className="nl-packet-detail-disclosure"><summary>Packet details</summary><div className="nl-packet-details"><span>Device <b>{device?.name || 'Source'}</b></span><span>Source IP <b>{event.sourceIP || 'Not assigned'}</b></span><span>Destination IP <b>{event.destinationIP || '—'}</b></span>{event.sourcePort != null && <span>Source port <b>{event.sourcePort}</b></span>}{event.destinationPort != null && <span>Destination port <b>{event.destinationPort}</b></span>}{event.protocol === 'icmp' && event.icmpId != null && <span>ICMP identifier <b>{event.icmpId}</b></span>}</div></details>
     {event.nat && <div className="nl-nat-packet-change"><strong>{event.nat.kind} / {event.nat.direction}</strong><br />Before: {event.nat.before.sourceIP}{event.nat.before.sourcePort != null ? `:${event.nat.before.sourcePort}` : ''} &rarr; {event.nat.before.destinationIP}{event.nat.before.destinationPort != null ? `:${event.nat.before.destinationPort}` : ''}<br />After: {event.nat.after.sourceIP}{event.nat.after.sourcePort != null ? `:${event.nat.after.sourcePort}` : ''} &rarr; {event.nat.after.destinationIP}{event.nat.after.destinationPort != null ? `:${event.nat.after.destinationPort}` : ''}</div>}
@@ -62,34 +65,39 @@ export function PacketControls({ playback, topology }) {
   </div>;
 }
 
+function signalPath(topology, event) {
+  if (!event.from || !event.to) return null;
+  const from = topology.devices.find(device => device.id === event.from.deviceId);
+  const to = topology.devices.find(device => device.id === event.to.deviceId);
+  if (!from || !to) return null;
+  if (event.linkId?.startsWith('wifi-')) {
+    return `M ${from.x + 80} ${from.y + 40} L ${to.x + 80} ${to.y + 40}`;
+  }
+  const start = portPosition(from, event.from.portId);
+  const end = portPosition(to, event.to.portId);
+  if (event.linkId) return cablePath(start, end);
+  return `M ${start.x} ${start.y} Q ${(start.x + end.x) / 2} ${Math.min(start.y, end.y) - 100} ${end.x} ${end.y}`;
+}
+
 export function PacketMarker({ playback, topology }) {
   const { event, progress } = playback;
+  const path = useMemo(() => event && signalPath(topology, event), [event, topology]);
   if (!event) return null;
   const device = topology.devices.find(item => item.id === event.deviceId);
   if (!device) return null;
-  let point = { x: device.x + 80, y: device.y + 55 };
-  if (event.from && event.to) {
-    const fromDevice = topology.devices.find(item => item.id === event.from.deviceId);
-    const toDevice = topology.devices.find(item => item.id === event.to.deviceId);
-    if (!fromDevice || !toDevice) return null;
-    if (event.linkId?.startsWith('wifi-')) {
-      point = { x: fromDevice.x + 80 + (toDevice.x - fromDevice.x) * progress,
-        y: fromDevice.y + 40 + (toDevice.y - fromDevice.y) * progress };
-    } else if (event.linkId) {
-      const cable = topology.cables.find(item => item.id === event.linkId);
-      if (!cable) return null;
-      const start = portPosition(topology.devices.find(item => item.id === cable.from.deviceId), cable.from.portId);
-      const end = portPosition(topology.devices.find(item => item.id === cable.to.deviceId), cable.to.portId);
-      const t = cable.from.deviceId === event.from.deviceId ? progress : 1 - progress;
-      const u = 1 - t, bend = Math.max(55, Math.abs(start.x - end.x) * 0.3, Math.abs(start.y - end.y) * 0.4);
-      point = { x: u ** 3 * start.x + 3 * u ** 2 * t * start.x + 3 * u * t ** 2 * end.x + t ** 3 * end.x,
-        y: u ** 3 * start.y + 3 * u ** 2 * t * (start.y + bend) + 3 * u * t ** 2 * (end.y + bend) + t ** 3 * end.y };
-    } else {
-      const start = portPosition(fromDevice, event.from.portId), end = portPosition(toDevice, event.to.portId);
-      point = { x: start.x + (end.x - start.x) * progress, y: start.y - Math.sin(progress * Math.PI) * 65 };
-    }
+  if (path) {
+    const head = progress * 100;
+    const tail = Math.min(12, head);
+    return <g className="nl-signal" aria-hidden="true">
+      <path d={path} className="nl-signal-track" />
+      <path d={path} pathLength="100" className="nl-signal-tail" strokeDasharray={`${tail} 110`} strokeDashoffset={tail - head} />
+      <path d={path} pathLength="100" className="nl-signal-head" strokeDasharray="0 110" strokeDashoffset={-head} />
+    </g>;
   }
-  return <g className={`nl-packet-marker ${event.status === 'blocked' ? 'is-blocked' : ''}`} transform={`translate(${point.x} ${point.y})`} aria-hidden="true">
-    <circle r="18" className="nl-packet-halo" /><rect x="-9" y="-6" width="18" height="12" rx="3" /><path d={event.status === 'blocked' ? 'M -3 -3 L 3 3 M 3 -3 L -3 3' : 'M -7 -4 L 0 1 L 7 -4'} />
+  return <g className={`nl-node-signal is-${event.status}`} transform={`translate(${device.x + 80} ${device.y + 55})`} aria-hidden="true">
+    <circle className="nl-signal-ring" r={12 + progress * 8} opacity={0.65 - progress * 0.4} />
+    <circle r="10" className="nl-signal-disc" />
+    {event.status === 'blocked' ? <path d="M -3 -3 L 3 3 M 3 -3 L -3 3" /> :
+      event.status === 'delivered' ? <path d="M -4 0 L -1 3 L 5 -4" /> : <circle r="3" fill="currentColor" />}
   </g>;
 }

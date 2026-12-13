@@ -3,209 +3,110 @@ import CompetitivePeriod from '../models/CompetitivePeriod.js';
 import InboxMessage from '../models/InboxMessage.js';
 import { trackSeasonPassXP } from './seasonPassController.js';
 
-// Get next reset time (19:00 every 24h)
-const getNextResetTime = () => {
-  const now = new Date();
-  const resetHour = 19;
-  
+const goldRewards = [100, 90, 80, 60, 60];
+const rankEmojis = ['\u{1F947}', '\u{1F948}', '\u{1F949}', '\u{1F3C5}', '\u{1F3C5}'];
+const activePeriodQuery = { isActive: true };
+const rankedUsersQuery = { 'competitiveStats.currentPeriodXP': { $gt: 0 } };
+const rankOrder = { 'competitiveStats.currentPeriodXP': -1, _id: 1 };
+
+const getNextResetTime = (now) => {
   const nextReset = new Date(now);
-  nextReset.setHours(resetHour, 0, 0, 0);
-  
-  // If we've passed today's 19:00, move to tomorrow's 19:00
-  if (now >= nextReset) {
-    nextReset.setDate(nextReset.getDate() + 1);
-  }
-  
+  nextReset.setHours(19, 0, 0, 0);
+  if (now >= nextReset) nextReset.setDate(nextReset.getDate() + 1);
   return nextReset;
 };
 
-const getCurrentPeriodStart = () => {
-  const nextReset = getNextResetTime();
-  const periodStart = new Date(nextReset);
-  periodStart.setDate(periodStart.getDate() - 1); // 24h period
-  return periodStart;
-};
+const needsReset = (period, now = new Date()) => period.rewardsDistributed || now >= period.endDate;
 
 export const initializeCompetitiveSystem = async () => {
-  try {
-    const activePeriod = await CompetitivePeriod.findOne({ isActive: true });
-    if (activePeriod) return; // already running
+  const latest = await CompetitivePeriod.findOne().sort({ periodNumber: -1 });
+  if (latest?.isActive) return latest;
 
-    // Check if any period exists at all (e.g. inactive leftover)
-    const anyPeriod = await CompetitivePeriod.findOne().sort({ periodNumber: -1 });
+  const now = new Date();
+  const endDate = getNextResetTime(now);
+  const startDate = new Date(endDate);
+  startDate.setDate(startDate.getDate() - 1);
 
-    if (anyPeriod) {
-      // There's an inactive period — just reactivate / create next one
-      const periodStart = getCurrentPeriodStart();
-      const periodEnd = getNextResetTime();
-      const nextNumber = anyPeriod.periodNumber + 1;
-
-      const newPeriod = new CompetitivePeriod({
-        periodNumber: nextNumber,
-        startDate: periodStart,
-        endDate: periodEnd,
-        isActive: true
-      });
-      await newPeriod.save();
-      console.log(`[Competitive] Resumed with period #${nextNumber}`);
-    } else {
-      // Truly first time — no periods at all
-      const periodStart = getCurrentPeriodStart();
-      const periodEnd = getNextResetTime();
-
-      const newPeriod = new CompetitivePeriod({
-        periodNumber: 1,
-        startDate: periodStart,
-        endDate: periodEnd,
-        isActive: true
-      });
-      await newPeriod.save();
-      console.log('[Competitive] Initialized first period');
-    }
-  } catch (error) {
-    console.error('[Competitive] Error initializing:', error);
-  }
+  return CompetitivePeriod.findOneAndUpdate(
+    { periodNumber: (latest?.periodNumber ?? 0) + 1 },
+    { $setOnInsert: { startDate, endDate, isActive: true, createdAt: now, updatedAt: now } },
+    { upsert: true, new: true, timestamps: false }
+  );
 };
+
+async function resetPeriod(period, force) {
+  return CompetitivePeriod.db.transaction(async session => {
+    const current = await CompetitivePeriod.findOne({ _id: period._id, ...activePeriodQuery }).session(session);
+    if (!current) return CompetitivePeriod.findOne(activePeriodQuery).session(session);
+
+    const now = new Date();
+    if (!force && !needsReset(current, now)) return current;
+    const endDate = force && current.endDate > now ? now : current.endDate;
+    await CompetitivePeriod.updateOne({ _id: current._id }, {
+      $set: { isActive: false, endDate }
+    }, { session });
+
+    if (current.rewardsDistributed) {
+      // The old reset marked this before paying the winners. Preserve existing
+      // payouts and carry any XP still recorded into the new period.
+      console.warn(`[Competitive] Recovering interrupted legacy reset for season #${current.periodNumber}`);
+    } else {
+      const winners = (await User.find(rankedUsersQuery).sort(rankOrder).limit(goldRewards.length)
+        .select('username competitiveStats.currentPeriodXP').session(session)).map((user, index) => ({
+        userId: user._id,
+        username: user.username,
+        xpEarned: user.competitiveStats.currentPeriodXP,
+        rank: index + 1,
+        goldAwarded: goldRewards[index]
+      }));
+
+      if (winners.length) {
+        await User.bulkWrite(winners.map(({ userId, rank, goldAwarded }) => ({
+          updateOne: {
+            filter: { _id: userId },
+            update: {
+              $inc: { gold: goldAwarded, 'competitiveStats.totalGoldEarned': goldAwarded },
+              $set: { 'competitiveStats.lastPeriodRank': rank }
+            }
+          }
+        })), { session });
+        await InboxMessage.insertMany(winners.map(({ userId, username, rank, goldAwarded }) => ({
+          recipientId: userId,
+          recipientUsername: username,
+          sender: 'NET2077 System',
+          title: `${rankEmojis[rank - 1]} Competitive Season #${current.periodNumber} - Rank ${rank}`,
+          description: `Congratulations! You finished Rank ${rank} in Competitive Season #${current.periodNumber}!\n\nReward: ${goldAwarded} Gold\n\nYour gold has been added to your account.`
+        })), { session });
+      }
+
+      await User.updateMany(rankedUsersQuery, { $set: { 'competitiveStats.currentPeriodXP': 0 } }, { session });
+      await CompetitivePeriod.updateOne({ _id: current._id }, {
+        $set: { winners, rewardsDistributed: true }
+      }, { session });
+    }
+
+    const [next] = await CompetitivePeriod.create([{
+      periodNumber: current.periodNumber + 1,
+      startDate: endDate,
+      endDate: getNextResetTime(now),
+      isActive: true
+    }], { session });
+    return next;
+  });
+}
 
 export const checkAndResetPeriod = async () => {
-  try {
-    const now = new Date();
-    const activePeriod = await CompetitivePeriod.findOne({ isActive: true });
-    
-    if (!activePeriod) {
-      await initializeCompetitiveSystem();
-      return;
-    }
-    
-    if (now >= activePeriod.endDate && !activePeriod.rewardsDistributed) {
-      
-      const claimedPeriod = await CompetitivePeriod.findOneAndUpdate(
-        { _id: activePeriod._id, rewardsDistributed: false },
-        { $set: { rewardsDistributed: true } },
-        { new: true }
-      );
-      if (!claimedPeriod) return; 
-
-      console.log('[Competitive] Period ended, distributing rewards...');
-      
-      const topUsers = await User.find({ 'competitiveStats.currentPeriodXP': { $gt: 0 } })
-        .sort({ 'competitiveStats.currentPeriodXP': -1 })
-        .limit(5)
-        .select('username competitiveStats.currentPeriodXP gold');
-     
-      const goldRewards = [100, 90, 80, 60, 60];
-      const winners = [];
-      
-      for (let i = 0; i < topUsers.length; i++) {
-        const user = topUsers[i];
-        const goldAwarded = goldRewards[i];
-        
-        if (user.gold === undefined) user.gold = 0;
-        if (!user.competitiveStats) {
-          user.competitiveStats = {
-            currentPeriodXP: 0,
-            lastPeriodRank: null,
-            totalGoldEarned: 0
-          };
-        }
-        if (user.competitiveStats.totalGoldEarned === undefined) {
-          user.competitiveStats.totalGoldEarned = 0;
-        }
-        
-        user.gold += goldAwarded;
-        user.competitiveStats.lastPeriodRank = i + 1;
-        user.competitiveStats.totalGoldEarned += goldAwarded;
-        user.competitiveStats.currentPeriodXP = 0;
-        
-        await user.save();
-        
-        const rankEmojis = ['🥇', '🥈', '🥉', '🏅', '🏅'];
-        const inboxMessage = new InboxMessage({
-          recipientId: user._id,
-          recipientUsername: user.username,
-          sender: 'NET2077 System',
-          title: `${rankEmojis[i]} Competitive Season #${claimedPeriod.periodNumber} - Rank ${i + 1}`,
-          description: `Congratulations! You finished Rank ${i + 1} in Competitive Season #${claimedPeriod.periodNumber}!\n\n🏆 Reward: ${goldAwarded} Gold\n\nYour gold has been added to your account. Keep up the great work in the next season!`
-        });
-        
-        await inboxMessage.save();
-        
-        winners.push({
-          userId: user._id,
-          username: user.username,
-          xpEarned: topUsers[i].competitiveStats.currentPeriodXP,
-          rank: i + 1,
-          goldAwarded
-        });
-        
-        console.log(`[Competitive] Awarded ${goldAwarded} gold to ${user.username} (Rank ${i + 1})`);
-      }
-      
-      await User.updateMany(
-        { _id: { $nin: topUsers.map(u => u._id) } },
-        { $set: { 'competitiveStats.currentPeriodXP': 0 } }
-      );
-      
-      claimedPeriod.winners = winners;
-      claimedPeriod.rewardsDistributed = true;
-      claimedPeriod.isActive = false;
-      await claimedPeriod.save();
-     
-      // Calculate next reset time (next day at 19:00)
-      const newPeriodStart = claimedPeriod.endDate;
-      const newPeriodEnd = getNextResetTime(); // Use the function to get next 19:00
-      
-      const newPeriod = new CompetitivePeriod({
-        periodNumber: claimedPeriod.periodNumber + 1,
-        startDate: newPeriodStart,
-        endDate: newPeriodEnd,
-        isActive: true
-      });
-      
-      await newPeriod.save();
-      console.log('[Competitive] New period started');
-    }
-  } catch (error) {
-    console.error('[Competitive] Error checking period:', error);
-  }
+  const period = await CompetitivePeriod.findOne(activePeriodQuery) ?? await initializeCompetitiveSystem();
+  return needsReset(period) ? resetPeriod(period, false) : period;
 };
-
 
 export const getCompetitiveLeaderboard = async (req, res) => {
   try {
-    let activePeriod = await CompetitivePeriod.findOne({ isActive: true });
+    const activePeriod = await checkAndResetPeriod();
 
-    if (!activePeriod) {
-      await checkAndResetPeriod();
-      activePeriod = await CompetitivePeriod.findOne({ isActive: true });
-      if (!activePeriod) {
-        return res.json({
-          leaderboard: [],
-          periodNumber: 1,
-          endDate: getNextResetTime(),
-          timeRemaining: 0
-        });
-      }
-    }
-
-    const now = new Date();
-    if (now >= activePeriod.endDate && !activePeriod.rewardsDistributed) {
-      // Await reset fully before returning — frontend gets fresh data directly
-      await checkAndResetPeriod();
-      activePeriod = await CompetitivePeriod.findOne({ isActive: true });
-      if (!activePeriod) {
-        return res.json({
-          leaderboard: [],
-          periodNumber: 1,
-          endDate: getNextResetTime(),
-          timeRemaining: 0
-        });
-      }
-    }
-
-    const topUsers = await User.find({ 'competitiveStats.currentPeriodXP': { $gt: 0 } })
-      .sort({ 'competitiveStats.currentPeriodXP': -1 })
-      .limit(5)
+    const topUsers = await User.find(rankedUsersQuery)
+      .sort(rankOrder)
+      .limit(goldRewards.length)
       .select('username level competitiveStats.currentPeriodXP frames nameEffects');
 
     const leaderboard = topUsers.map((user, index) => ({
@@ -213,12 +114,12 @@ export const getCompetitiveLeaderboard = async (req, res) => {
       username: user.username,
       level: user.level,
       xpEarned: user.competitiveStats.currentPeriodXP,
-      goldReward: [100, 90, 80, 60, 60][index],
+      goldReward: goldRewards[index],
       activeFrame: user.frames?.active ?? null,
       activeNameEffect: user.nameEffects?.active ?? null,
     }));
 
-    const timeRemaining = activePeriod.endDate - now;
+    const timeRemaining = activePeriod.endDate - Date.now();
 
     res.json({
       leaderboard,
@@ -274,7 +175,7 @@ export const clearOldPeriods = async (req, res) => {
       .select('_id');
     recentInactive.forEach(p => excludeIds.push(p._id));
 
-    const result = await CompetitivePeriod.deleteMany({ _id: { $nin: excludeIds } });
+    const result = await CompetitivePeriod.deleteMany({ isActive: false, _id: { $nin: excludeIds } });
     res.json({ success: true, deleted: result.deletedCount });
   } catch (error) {
     console.error('[Competitive] Error clearing old periods:', error);
@@ -282,57 +183,35 @@ export const clearOldPeriods = async (req, res) => {
   }
 };
 
-// Root: manually trigger a competitive season reset (for testing)
 export const triggerCompetitiveReset = async (req, res) => {
   try {
-    const activePeriod = await CompetitivePeriod.findOne({ isActive: true });
-    if (!activePeriod) {
-      return res.status(404).json({ message: 'No active competitive period found.' });
-    }
-    if (activePeriod.rewardsDistributed) {
-      return res.status(400).json({ message: 'Period already distributed. Waiting for next cycle.' });
+    const activePeriod = await CompetitivePeriod.findOne(activePeriodQuery) ?? await initializeCompetitiveSystem();
+    const expectedPeriod = req.body?.periodNumber;
+    if (expectedPeriod != null && expectedPeriod !== activePeriod.periodNumber) {
+      return res.status(409).json({ message: `Season #${activePeriod.periodNumber} is already active. Refresh the season before triggering another reset.` });
     }
 
-    // Force endDate to now so checkAndResetPeriod triggers immediately
-    activePeriod.endDate = new Date(Date.now() - 1000);
-    await activePeriod.save();
-
-    await checkAndResetPeriod();
-
-    res.json({ success: true, message: `Season #${activePeriod.periodNumber} reset triggered.` });
+    const next = await resetPeriod(activePeriod, true);
+    res.json({
+      success: true,
+      periodNumber: next.periodNumber,
+      message: `Season #${activePeriod.periodNumber} closed. Season #${next.periodNumber} is active.`
+    });
   } catch (error) {
     console.error('[Competitive] Error triggering reset:', error);
-    res.status(500).json({ message: 'Server error' });
+    res.status(500).json({ message: 'Competitive reset failed. Try again.' });
   }
 };
 
-// Track XP gain for competitive
 export const trackCompetitiveXP = async (userId, xpGained) => {
   try {
-    // Check if current period has expired before adding XP
-    const activePeriod = await CompetitivePeriod.findOne({ isActive: true });
-    if (!activePeriod || (new Date() >= activePeriod.endDate && !activePeriod.rewardsDistributed)) {
-      await checkAndResetPeriod();
-    }
-
-    const user = await User.findById(userId);
-    if (!user) return;
-    
-    // Initialize fields if they don't exist (for old users)
-    if (user.gold === undefined) user.gold = 0;
-    if (!user.competitiveStats) {
-      user.competitiveStats = {
-        currentPeriodXP: 0,
-        lastPeriodRank: null,
-        totalGoldEarned: 0
-      };
-    }
-    
-    user.competitiveStats.currentPeriodXP += xpGained;
-    await user.save();
-
-    // Also track season pass XP
-    await trackSeasonPassXP(userId, xpGained);
+    await checkAndResetPeriod().catch(error => {
+      console.error('[Competitive] Reset failed while tracking XP:', error);
+    });
+    const result = await User.updateOne({ _id: userId }, {
+      $inc: { 'competitiveStats.currentPeriodXP': xpGained }
+    });
+    if (result.matchedCount) await trackSeasonPassXP(userId, xpGained);
   } catch (error) {
     console.error('[Competitive] Error tracking XP:', error);
   }

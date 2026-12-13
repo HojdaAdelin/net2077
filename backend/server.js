@@ -35,7 +35,7 @@ import networkProblemRoutes from './routes/networkProblemRoutes.js';
 import eventRoutes from './routes/eventRoutes.js';
 import espCourseRoutes from './routes/espCourseRoutes.js';
 import ArenaMatch from './models/ArenaMatch.js';
-import { initializeCompetitiveSystem, checkAndResetPeriod } from './controllers/competitiveController.js';
+import { checkAndResetPeriod } from './controllers/competitiveController.js';
 
 import { existsSync } from 'fs';
 const envPath = existsSync('.env') ? '.env' : '../.env';
@@ -164,12 +164,11 @@ function startArenaCleanupJob() {
 }
 
 function startCompetitiveSystem() {
-
-  initializeCompetitiveSystem();
-  
-  setInterval(async () => {
-    await checkAndResetPeriod();
-  }, 5 * 60 * 1000);
+  const checkPeriod = () => checkAndResetPeriod().catch(error => {
+    console.error('[Competitive] Error checking period:', error);
+  });
+  checkPeriod();
+  setInterval(checkPeriod, 5 * 60 * 1000);
 }
 
 if (process.env.NODE_ENV !== 'production') {

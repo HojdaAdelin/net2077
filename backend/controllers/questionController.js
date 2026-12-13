@@ -123,7 +123,7 @@ export const markSolved = async (req, res) => {
     const [period, pass] = await Promise.all([
       CompetitivePeriod.findOne({ isActive: true }), SeasonPass.findOne({ isActive: true })
     ]);
-    if (!period || (new Date() >= period.endDate && !period.rewardsDistributed)) {
+    if (!period || period.rewardsDistributed || new Date() >= period.endDate) {
       await checkAndResetPeriod();
       // A reset can change this user's competitive progress and rewards.
       user = await User.findById(req.userId);

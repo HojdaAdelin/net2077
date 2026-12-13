@@ -36,13 +36,13 @@
 }
 
 .h-network-preview {
-  --lab-border: #294147;
-  --lab-surface: #121b22;
-  --lab-art: #234044;
-  --lab-title: #f2f8f8;
-  --lab-copy: #b7c8ce;
-  --lab-accent: #8be4dd;
-  --lab-action-bg: #1b3238;
+  --lab-border: #4a3471;
+  --lab-surface: #171126;
+  --lab-art: #2e1065;
+  --lab-title: #ede9fe;
+  --lab-copy: #c4b5fd;
+  --lab-accent: #a78bfa;
+  --lab-action-bg: #2a1b47;
   display: grid;
   grid-template-columns: minmax(230px, .7fr) minmax(0, 1.3fr);
   align-items: center;
