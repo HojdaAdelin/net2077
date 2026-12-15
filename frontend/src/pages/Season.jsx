@@ -1,6 +1,7 @@
-import { useState, useEffect, useContext } from 'react';
+import { memo, useState, useEffect, useContext } from 'react';
 import { Link } from 'react-router-dom';
-import { Zap, Clock } from 'lucide-react';
+import { Box, Clock, Trophy } from 'lucide-react';
+import MilestoneArtwork from '../components/MilestoneArtwork';
 import GoldIcon from '../components/GoldIcon';
 import { AuthContext } from '../context/AuthContext';
 import { API_URL } from '../config';
@@ -11,11 +12,11 @@ import SeasonPassTrack from '../components/SeasonPassTrack';
 import SeasonCollectModal from '../components/SeasonCollectModal';
 import '../styles/AvatarFrame.css';
 import '../styles/NameEffects.css';
+import '../styles/TrackHeader.css';
 import '../styles/Season.css';
 
 export default function Season() {
-  const { user, updateUser } = useContext(AuthContext);
-  const [boxCount, setBoxCount] = useState(1);
+  const { user } = useContext(AuthContext);
   const [competitiveData, setCompetitiveData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [timeRemaining, setTimeRemaining] = useState('');
@@ -77,102 +78,111 @@ export default function Season() {
     };
   }, []);
 
+  const standings = competitiveData?.leaderboard;
+  const myEntry = user && standings?.find(entry => entry.username === user.username);
+
   return (
-    <div className="season-page">
+    <div className="season-page container">
       <SeasonCollectModal />
-      <div className="container">
-
-        {/* Season header card */}
-        <div className="season-header-card">
-          <div className="season-header-left">
-            <div className="season-header-title">
-              <Zap size={20} className="season-header-icon" />
-              <span>Competitive Season</span>
-            </div>
-            
+      <header className="track-design track-header season-hero">
+        <div className="track-copy">
+          <div className="track-label">
+            <Trophy size={15} aria-hidden="true" />
+            Daily rankings{competitiveData && `  /  #${competitiveData.periodNumber}`}
           </div>
-          <div className="season-header-right">
-            <div className="season-timer">
-              <Clock size={15} />
-              <span>{loading ? 'Loading...' : timeRemaining}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Main content: SeasonBox left, Leaderboard right */}
-        <div className={`season-main-card${boxCount > 1 ? ' season-main-card--multiple' : ''}`}>
-          {/* Season Box */}
-          <div className="season-box-section">
-            <h3 className="season-section-title">Season Box</h3>
-            {user ? (
-              <SeasonBoxes
-                onCountChange={setBoxCount}
-                userGold={user.gold ?? 0}
-                onGoldChange={(g) => updateUser({ gold: g })}
-                onInventoryChange={(inv) => updateUser({ inventory: inv })}
-              />
-            ) : (
-              <div className="season-login-prompt">
-                <p>Log in to open Season Boxes</p>
-                <Link to="/login" className="btn btn-primary">Login</Link>
-              </div>
-            )}
-          </div>
-
-          {/* Competitive Leaderboard */}
-          <div className="season-leaderboard-section">
-            <h3 className="season-section-title">Rankings</h3>
-            {loading ? (
-              <div className="season-loading">
-                <div className="loading-spinner" />
-              </div>
-            ) : competitiveData ? (
-              <div className="season-lb-list">
-                {competitiveData.leaderboard.length === 0 ? (
-                  <div className="season-lb-empty">
-                    <Zap size={40} />
-                    <p>No competitors yet. Be the first!</p>
-                  </div>
-                ) : (
-                  competitiveData.leaderboard.map((entry) => (
-                    <div key={entry.rank} className={`season-lb-item rank-${entry.rank}`}>
-                      <div className="season-lb-rank" aria-label={`Rank ${entry.rank}`}>
-                        <span className="season-lb-num">{entry.rank}</span>
-                        {entry.rank <= 3 && <span className="season-lb-finish" aria-hidden="true">
-                          {Array.from({ length: 4 - entry.rank }, (_, index) => <i key={index} />)}
-                        </span>}
-                      </div>
-                      <AvatarFrame frame={entry.activeFrame} size={32} />
-                      <div className="season-lb-user">
-                        <span className="season-lb-name-wrap">
-                          <NameEffectRenderer effect={entry.activeNameEffect}>
-                            <Link to={`/profile/${entry.username}`} className="season-lb-username">
-                              {entry.username}
-                            </Link>
-                          </NameEffectRenderer>
-                        </span>
-                        <span className="season-lb-level">Lv. {entry.level}</span>
-                      </div>
-                      <div className="season-lb-stats">
-                        <span className="season-lb-xp">
-                          {entry.xpEarned.toLocaleString()} <span className="season-lb-unit">XP</span>
-                        </span>
-                        <span className="season-lb-gold">
-                          <GoldIcon size={13} /> {entry.goldReward}
-                        </span>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            ) : null}
+          <h1>Competitive Season</h1>
+          <div className="season-meta">
+            <span className="season-timer" role="timer">
+              <Clock size={16} aria-hidden="true" />
+              {loading ? 'Loading…' : /^\d/.test(timeRemaining)
+                ? <>Resets in <strong>{timeRemaining}</strong></>
+                : timeRemaining}
+            </span>
+            {myEntry && <span className="season-position">Your rank <strong>#{myEntry.rank}</strong></span>}
           </div>
         </div>
+        <div className="track-scene"><MilestoneArtwork season /></div>
+      </header>
 
-        {/* Season Pass Track */}
-        <SeasonPassTrack />
+      <div className="season-layout">
+        <section className="season-rankings" aria-labelledby="season-rank-title">
+          <h2 id="season-rank-title">Rankings</h2>
+          <p>Earn XP to climb the leaderboard. The top five win gold at reset.</p>
+          {loading ? (
+            <div className="season-lb-status" role="status">Loading rankings…</div>
+          ) : !standings ? (
+            <div className="season-lb-status" role="status">Rankings unavailable. Retrying…</div>
+          ) : standings.length ? (
+            <Rankings entries={standings} username={user?.username} />
+          ) : (
+            <div className="season-lb-status"><Trophy size={26} />Earn XP to take first place.</div>
+          )}
+        </section>
 
+        <SeasonRewards />
       </div>
     </div>
+  );
+}
+
+// Keep reward dialogs and their pagination independent of countdown ticks.
+const SeasonRewards = memo(function SeasonRewards() {
+  const { user, updateUser } = useContext(AuthContext);
+  const [boxCount, setBoxCount] = useState(1);
+  return (
+    <aside className="season-rewards" aria-label="Season rewards">
+      <section className="season-box-section" aria-labelledby="season-box-title">
+        <div className="season-box-heading">
+          <h2 id="season-box-title"><Box size={21} aria-hidden="true" />{boxCount > 1 ? 'Season Boxes' : 'Season Box'}</h2>
+          {user && (
+            <span className="season-balance" title="Your gold balance">
+              <GoldIcon size={16} /> {(user.gold ?? 0).toLocaleString()} gold
+            </span>
+          )}
+        </div>
+        <SeasonBoxes
+          onCountChange={setBoxCount}
+          guest={!user}
+          userGold={user?.gold ?? 0}
+          onGoldChange={(g) => updateUser({ gold: g })}
+          onInventoryChange={(inv) => updateUser({ inventory: inv })}
+        />
+      </section>
+      <SeasonPassTrack />
+    </aside>
+  );
+});
+
+function Rankings({ entries, username }) {
+  return (
+    <table className="season-standings" aria-labelledby="season-rank-title">
+      <thead>
+        <tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col">XP</th><th scope="col">Reward</th></tr>
+      </thead>
+      <tbody>
+        {entries.map(entry => (
+          <tr key={entry.rank} className={entry.username === username ? 'season-current' : undefined}>
+            <td><span className={`season-place place-${entry.rank}`}>{entry.rank}</span></td>
+            <th scope="row">
+              <div className="season-player">
+                <AvatarFrame frame={entry.activeFrame} size={36} />
+                <div className="season-player-info">
+                  <NameEffectRenderer effect={entry.activeNameEffect}>
+                    <Link to={`/profile/${entry.username}`} className="season-player-name" title={entry.username}>
+                      {entry.username}
+                    </Link>
+                  </NameEffectRenderer>
+                  <span className="season-player-level">
+                    Level {entry.level}{entry.username === username && ' · You'}
+                  </span>
+                </div>
+              </div>
+            </th>
+            <td>{entry.xpEarned.toLocaleString()}</td>
+            <td><span className="season-prize"><GoldIcon size={15} />{entry.goldReward}</span></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

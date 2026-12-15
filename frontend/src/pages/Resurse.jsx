@@ -2,9 +2,10 @@ import { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getRoadmaps, createRoadmap, updateRoadmap, deleteRoadmap, startRoadmap, searchUsersForEditor, addRoadmapEditor, removeRoadmapEditor } from '../services/api';
 import { AuthContext } from '../context/AuthContext';
+import { roadmapTrack, TrackCover } from '../components/TrackHeader';
 import * as LucideIcons from 'lucide-react';
 import LoginRequired from '../components/LoginRequired';  
-import { Plus, X, Layers, BookOpen, Trash2, BookOpenText, EyeOff, Pencil, PencilLine, Users, Search, UserMinus } from 'lucide-react';
+import { ArrowRight, Plus, X, Layers, BookOpen, Trash2, BookOpenText, EyeOff, Pencil, PencilLine, Users, Search, UserMinus } from 'lucide-react';
 import '../styles/Resurse.css';
 
 function RoadmapIcon({ name, size = 32 }) {
@@ -54,8 +55,8 @@ export default function Resurse() {
     return (
       <LoginRequired 
         icon={BookOpenText}
-        title="Learn Required"
-        description="Please login to learn quality informations and to develop yourself."
+        title="Learning paths"
+        description="Sign in to open a roadmap and save your lesson progress."
       />
     );
   }
@@ -188,75 +189,80 @@ export default function Resurse() {
 
   return (
     <div className="container resurse-page">
-      <div className="learn-hero">
-        <h1 className="learn-hero-title">Learning Paths</h1>
-        <p className="learn-hero-subtitle">Structured roadmaps to take you from beginner to expert.</p>
+      <header className="learn-hero">
+        <div>
+          <h1 className="learn-hero-title">Learning paths</h1>
+          <p className="learn-hero-subtitle">Choose a roadmap and work through its lessons at your own pace.</p>
+        </div>
         {isRoot && (
           <button className="btn btn-primary learn-add-btn" onClick={handleOpen}>
             <Plus size={18} />
             Add Roadmap
           </button>
         )}
-      </div>
+      </header>
 
       {roadmaps.length > 0 ? (
         <div className="learn-grid">
-          {roadmaps.map((roadmap) => (
-            <div key={roadmap._id} className="learn-card">
-              <div className="learn-card-icon-wrap">
-                <RoadmapIcon name={roadmap.icon} size={28} />
-              </div>
-              <div className="learn-card-body">
-                <div className="learn-card-top">
-                  <h3 className="learn-card-title">{roadmap.title}</h3>
-                  <div className="learn-card-badges">
-                    {!roadmap.visible && isRoot && (
-                      <span className="learn-badge learn-badge-hidden" title="Hidden from users">
-                        <EyeOff size={11} /> Hidden
+          {roadmaps.map(roadmap => {
+            const track = roadmapTrack(roadmap);
+            return (
+              <div key={roadmap._id} className="learn-card">
+                {track ? <TrackCover track={track} /> : <div className="learn-card-icon-wrap">
+                  <RoadmapIcon name={roadmap.icon} size={28} />
+                </div>}
+                <div className="learn-card-body">
+                  <div className="learn-card-top">
+                    <h2 className="learn-card-title">{roadmap.title}</h2>
+                    <div className="learn-card-badges">
+                      {!roadmap.visible && isRoot && (
+                        <span className="learn-badge learn-badge-hidden" title="Hidden from users">
+                          <EyeOff size={11} /> Hidden
+                        </span>
+                      )}
+                      <span className={`learn-badge ${roadmap.type === 'premium' ? 'learn-badge-premium' : 'learn-badge-free'}`}>
+                        {roadmap.type === 'premium' ? 'Premium' : 'Free'}
                       </span>
-                    )}
-                    <span className={`learn-badge ${roadmap.type === 'premium' ? 'learn-badge-premium' : 'learn-badge-free'}`}>
-                      {roadmap.type === 'premium' ? 'Premium' : 'Free'}
+                    </div>
+                  </div>
+                  <p className="learn-card-desc">{roadmap.description}</p>
+                  <div className="learn-card-meta">
+                    <span className="learn-meta-item">
+                      <Layers size={14} />
+                      {roadmap.chapters} chapters
+                    </span>
+                    <span className="learn-meta-item">
+                      <BookOpen size={14} />
+                      {roadmap.lessons} lessons
+                    </span>
+                    <span className="learn-meta-item">
+                      <Users size={14} />
+                      {roadmap.startedBy || 0} users
                     </span>
                   </div>
                 </div>
-                <p className="learn-card-desc">{roadmap.description}</p>
-                <div className="learn-card-meta">
-                  <span className="learn-meta-item">
-                    <Layers size={14} />
-                    {roadmap.chapters} chapters
-                  </span>
-                  <span className="learn-meta-item">
-                    <BookOpen size={14} />
-                    {roadmap.lessons} lessons
-                  </span>
-                  <span className="learn-meta-item">
-                    <Users size={14} />
-                    {roadmap.startedBy || 0} users
-                  </span>
+                <div className="learn-card-actions">
+                  <button className="btn btn-primary learn-start-btn" onClick={async () => {
+                    await startRoadmap(roadmap._id);
+                    navigate(`/learn/roadmap/${roadmap._id}`);
+                  }}>Open roadmap {track && <ArrowRight size={16} aria-hidden="true" />}</button>
+                  {isRoot && (
+                    <>
+                      <button className="learn-edit-btn" title="Edit content (chapters & lessons)" onClick={() => navigate(`/learn/roadmap/${roadmap._id}`)}>
+                        <PencilLine size={16} />
+                      </button>
+                      <button className="learn-edit-btn" onClick={() => handleEdit(roadmap)} title="Edit roadmap info">
+                        <Pencil size={16} />
+                      </button>
+                      <button className="learn-delete-btn" onClick={() => handleDelete(roadmap)} title="Delete roadmap">
+                        <Trash2 size={16} />
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
-              <div className="learn-card-actions">
-                <button className="btn btn-primary learn-start-btn" onClick={async () => {
-                  await startRoadmap(roadmap._id);
-                  navigate(`/learn/roadmap/${roadmap._id}`);
-                }}>Start Learning</button>
-                {isRoot && (
-                  <>
-                    <button className="learn-edit-btn" title="Edit content (chapters & lessons)" onClick={() => navigate(`/learn/roadmap/${roadmap._id}`)}>
-                      <PencilLine size={16} />
-                    </button>
-                    <button className="learn-edit-btn" onClick={() => handleEdit(roadmap)} title="Edit roadmap info">
-                      <Pencil size={16} />
-                    </button>
-                    <button className="learn-delete-btn" onClick={() => handleDelete(roadmap)} title="Delete roadmap">
-                      <Trash2 size={16} />
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       ) : (
         <div className="learn-empty">

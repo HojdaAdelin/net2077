@@ -1,99 +1,82 @@
-/* ── Season Box Card ─────────────────────────────────────────────────────── */
+/* Season box presentation */
 .season-box-card {
-  max-width: 480px;
-  margin: 0 auto 32px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  overflow: hidden;
+  min-width: 0; display: grid; align-items: center;
+  grid-template-columns: minmax(0, 1.18fr) minmax(164px, 1fr);
+  gap: clamp(14px, 2vw, 26px);
 }
-
+.season-box-preview {
+  width: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center;
+  border: 0; cursor: pointer; border-radius: 10px; font: inherit; background: transparent;
+  color: var(--season-accent); position: relative;
+}
+.season-box-preview::before {
+  content: ''; pointer-events: none; position: absolute; inset: -10px -8px 18px;
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--season-accent) 15%, transparent), transparent 70%);
+}
 .season-box-img {
-  width: 100%;
-  display: block;
-  object-fit: contain;
-  object-position: center;
-  background: var(--bg-secondary);
+  position: relative; width: 100%; display: block; max-height: 158px; aspect-ratio: 3 / 2;
+  object-fit: contain; transition: transform .24s ease;
 }
-.season-box-name { margin: 0; padding: 16px 18px; color: var(--text-primary); font-size: 15px; overflow-wrap: anywhere; }
-.season-box-card--compact { width: 100%; max-width: none; margin: 0; align-self: start; }
-.season-box-card--compact .season-box-img { aspect-ratio: 16 / 11; }
-.season-box-card--compact .season-box-footer { padding: 14px 12px; }
-.season-box-card--compact .season-box-btn { width: 100%; justify-content: center; padding: 10px 12px; white-space: normal; }
-.season-box-card--compact .sb-count-selector { flex-wrap: wrap; justify-content: center; }
-
-.sb-skeleton {
-  background: color-mix(in srgb, var(--text-primary) 12%, var(--bg-card));
-  animation: sb-skeleton-pulse 1.6s ease-in-out infinite alternate;
+.season-box-preview span {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 29px;
+  font-size: 13px; font-weight: 530;
 }
-.sb-skeleton-art { aspect-ratio: 16 / 11; }
-.sb-skeleton-count { width: 38px; height: 30px; border-radius: 6px; }
-.sb-skeleton-button { width: min(185px, 100%); height: 42px; border-radius: 10px; }
-@keyframes sb-skeleton-pulse { to { opacity: .48; } }
-@media (prefers-reduced-motion: reduce) { .sb-skeleton { animation: none; } }
-
-.sb-prize-img {
-  object-fit: contain;
-  display: block;
+.season-box-preview:is(:hover, :focus-visible) span { text-decoration: underline; text-underline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .season-box-preview:is(:hover, :focus-visible) img { transform: translateY(-4px) scale(1.035); }
 }
-
-.sb-nameeffect-preview {
-  font-weight: 800;
-  background: linear-gradient(90deg, #c8540a, #d4720f, #b8860b, #a0522d, #e07820);
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: autumn-wave 3s linear infinite;
-  display: inline-block;
-  line-height: 1;
+.season-box-name { margin: 0; color: var(--text-primary); font-size: 15px; overflow-wrap: anywhere; }
+.season-box-footer { display: flex; flex-direction: column; gap: 11px; min-width: 0; }
+.season-box-footer > p { font-size: 13px; margin: 0; }
+.season-box-picker {
+  width: 100%; padding: 7px; min-height: 36px; border: 1px solid var(--season-rule); border-radius: 7px;
+  font: inherit; font-size: 13px; background: var(--season-paper); color: var(--text-primary); cursor: pointer;
 }
-
-@keyframes autumn-wave {
-  0%   { background-position: 0% center; }
-  100% { background-position: 200% center; }
+.sb-quantity-label { color: var(--text-secondary); font-size: 13px; }
+.sb-count-selector {
+  display: flex; gap: 2px; padding: 3px; background: var(--bg-secondary); border-radius: 9px;
 }
-
-.season-box-footer {
-  padding: 14px 20px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  border-top: 1px solid var(--border);
+.sb-count-btn {
+  flex: 1; min-height: 35px; border-radius: 6px; border: 0;
+  background: transparent; color: var(--text-secondary); font-size: 13px; font-weight: 600; cursor: pointer;
 }
-
+.sb-count-btn:hover:not(:disabled) { color: var(--season-accent); }
+.sb-count-btn.active { color: var(--text-primary); background: var(--season-paper); box-shadow: 0 1px 3px #0002; }
+.sb-count-btn:disabled { opacity: .4; cursor: not-allowed; }
 .season-box-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 26px;
-  background: var(--accent-primary);
-  border: 2px solid var(--accent-primary);
-  color: var(--bg-primary);
-  font-size: 0.95rem;
-  font-weight: 700;
-  border-radius: 10px;
-  cursor: pointer;
-  transition: background 0.22s ease, border-color 0.22s ease;
-  letter-spacing: 0.3px;
-  white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none;
+  min-height: 43px; padding: 9px 10px; font: inherit; font-size: 14px; font-weight: 620;
+  border-radius: 8px; background: var(--season-button); color: var(--season-button-label);
+  cursor: pointer; border: 0;
+}
+.season-box-btn:hover:not(.disabled) { filter: brightness(1.09); }
+.season-box-btn.disabled { opacity: .62; cursor: not-allowed; }
+@media (max-width: 450px) {
+  .season-box-card { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .season-box-img { max-height: 149px; }
+  .season-box-footer { display: grid; grid-template-columns: 1.05fr 1fr; gap: 9px; }
+  .season-box-footer > :is(p,h3,select) { grid-column: 1 / -1; }
+  .sb-quantity-label { display: none; }
+  .season-box-btn { padding: 8px 4px; font-size: 13px; }
+  .season-box-footer a.season-box-btn { grid-column: 1 / -1; }
+}
+@media (max-width: 355px) {
+  .season-box-footer { grid-template-columns: 1fr; }
 }
 
-.season-box-btn:hover:not(.disabled) {
-  background: var(--accent-secondary);
-  border-color: var(--accent-secondary);
+.sb-skeleton { background: var(--bg-secondary); border-radius: 8px; }
+.sb-skeleton-count { flex: 1; height: 35px; background: var(--season-paper); }
+.sb-skeleton-button { height: 42px; }
+.sb-prize-img { object-fit: contain; display: block; }
+.sb-nameeffect-preview {
+  font-weight: 800; background: linear-gradient(90deg, #c8540a, #d4720f, #b8860b, #a0522d, #e07820);
+  background-size: 200% auto; -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; display: inline-block; line-height: 1;
 }
-
-.season-box-btn:focus-visible {
-  outline: 2px solid var(--accent-primary);
-  outline-offset: 4px;
+@media (prefers-reduced-motion: no-preference) {
+  .sb-nameeffect-preview { animation: sb-autumn-wave 3s linear infinite; }
 }
-
-.season-box-btn.disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
+@keyframes sb-autumn-wave { to { background-position: 200% center; } }
 
 .sb-spin-dot {
   display: inline-block;
@@ -273,14 +256,14 @@
 .rarity-common    { border-color: var(--border); }
 .rarity-uncommon  { border-color: rgba(74,222,128,0.5);  background: rgba(74,222,128,0.05); }
 .rarity-rare      { border-color: rgba(96,165,250,0.55); background: rgba(96,165,250,0.07); }
-.rarity-epic      { border-color: rgba(167,139,250,0.6); background: rgba(167,139,250,0.08); }
+.rarity-epic      { border-color: rgba(239,114,83,0.6); background: rgba(239,114,83,0.08); }
 .rarity-legendary { border-color: rgba(251,191,36,0.7);  background: rgba(251,191,36,0.1); }
 
 /* Icon colours */
 .rarity-common    svg { color: #eab308; }
 .rarity-uncommon  svg { color: #4ade80; }
 .rarity-rare      svg { color: #60a5fa; }
-.rarity-epic      svg { color: #a78bfa; }
+.rarity-epic      svg { color: #ef7253; }
 .rarity-legendary svg { color: #fbbf24; }
 
 /* ── Result overlay ──────────────────────────────────────────────────────── */
@@ -350,7 +333,7 @@
 
 .sb-result-icon-wrap.rarity-uncommon  { border-color: rgba(74,222,128,0.6);  background: rgba(74,222,128,0.08); }
 .sb-result-icon-wrap.rarity-rare      { border-color: rgba(96,165,250,0.65); background: rgba(96,165,250,0.1); }
-.sb-result-icon-wrap.rarity-epic      { border-color: rgba(167,139,250,0.7); background: rgba(167,139,250,0.1); }
+.sb-result-icon-wrap.rarity-epic      { border-color: rgba(239,114,83,0.7); background: rgba(239,114,83,0.1); }
 .sb-result-icon-wrap.rarity-legendary { border-color: rgba(251,191,36,0.8);  background: rgba(251,191,36,0.12); box-shadow: 0 0 28px rgba(251,191,36,0.3); }
 
 .sb-result-name {
@@ -378,8 +361,6 @@
 
 /* ── Responsive ──────────────────────────────────────────────────────────── */
 @media (max-width: 600px) {
-  .season-box-card   { max-width: 100%; }
-  .season-box-footer { padding: 12px 16px; }
   .sb-modal          { padding: 24px 16px; }
   .sb-reel-mask      { height: 88px; }
   .sb-tile           { width: 100px; height: 76px; }
@@ -388,52 +369,6 @@
   .sb-center-highlight { left: calc(50% - 51px); width: 102px; }
   .sb-result-card    { padding: 36px 28px; min-width: unset; width: 88vw; }
 }
-/*
- ── Count selector ──────────────────────────────────────────────────────── */
-.sb-count-selector {
-  display: flex;
-  gap: 8px;
-}
-
-.sb-count-btn {
-  padding: 6px 16px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--bg-secondary);
-  color: var(--text-secondary);
-  font-size: 0.85rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.18s;
-}
-
-.sb-count-btn:hover:not(:disabled) {
-  border-color: var(--accent-primary);
-  color: var(--text-primary);
-}
-
-.sb-count-btn.active {
-  border-color: var(--accent-primary);
-  background: var(--accent-primary);
-  color: var(--bg-primary);
-}
-
-.sb-count-btn.active:hover:not(:disabled) {
-  background: var(--accent-secondary);
-  border-color: var(--accent-secondary);
-  color: var(--bg-primary);
-}
-
-.sb-count-btn:focus-visible {
-  outline: 2px solid var(--accent-primary);
-  outline-offset: 3px;
-}
-
-.sb-count-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
 /* ── Progress dots ───────────────────────────────────────────────────────── */
 .sb-progress-dots {
   display: flex;
@@ -492,7 +427,7 @@
 
 .sb-multi-item.rarity-uncommon  { border-color: rgba(74,222,128,0.45);  background: rgba(74,222,128,0.06); }
 .sb-multi-item.rarity-rare      { border-color: rgba(96,165,250,0.5);   background: rgba(96,165,250,0.07); }
-.sb-multi-item.rarity-epic      { border-color: rgba(167,139,250,0.55); background: rgba(167,139,250,0.07); }
+.sb-multi-item.rarity-epic      { border-color: rgba(239,114,83,0.55); background: rgba(239,114,83,0.07); }
 .sb-multi-item.rarity-legendary { border-color: rgba(251,191,36,0.65);  background: rgba(251,191,36,0.09); }
 
 .sb-multi-icon {
@@ -513,8 +448,6 @@
 
 /* Responsive */
 @media (max-width: 600px) {
-  .season-box-card   { max-width: 100%; }
-  .season-box-footer { padding: 12px 16px; }
   .sb-modal          { padding: 24px 16px; }
   .sb-reel-mask      { height: 88px; }
   .sb-tile           { width: 100px; height: 76px; }
@@ -572,15 +505,6 @@
   border-color: rgba(96, 165, 250, 0.8);
   background: rgba(96, 165, 250, 0.15);
 }
-.season-box-img--clickable {
-  cursor: pointer;
-  transition: filter 0.2s ease, transform 0.2s ease;
-}
-.season-box-img--clickable:hover {
-  filter: brightness(1.08);
-  transform: scale(1.01);
-}
-
 .sb-contents-overlay {
   position: fixed;
   inset: 0;
@@ -644,7 +568,7 @@
 
 .sb-contents-row.rarity-uncommon  { border-color: rgba(74,222,128,0.35);  background: rgba(74,222,128,0.05); }
 .sb-contents-row.rarity-rare      { border-color: rgba(96,165,250,0.4);   background: rgba(96,165,250,0.06); }
-.sb-contents-row.rarity-epic      { border-color: rgba(167,139,250,0.45); background: rgba(167,139,250,0.06); }
+.sb-contents-row.rarity-epic      { border-color: rgba(239,114,83,0.45); background: rgba(239,114,83,0.06); }
 .sb-contents-row.rarity-legendary { border-color: rgba(251,191,36,0.55);  background: rgba(251,191,36,0.07); }
 
 .sb-contents-icon {
@@ -691,7 +615,7 @@
 
 .rarity-uncommon  .sb-contents-bar { background: rgba(74,222,128,0.6); }
 .rarity-rare      .sb-contents-bar { background: rgba(96,165,250,0.6); }
-.rarity-epic      .sb-contents-bar { background: rgba(167,139,250,0.7); }
+.rarity-epic      .sb-contents-bar { background: rgba(239,114,83,0.7); }
 .rarity-legendary .sb-contents-bar { background: rgba(251,191,36,0.8); }
 
 @media (max-width: 600px) {
@@ -748,8 +672,8 @@
 }
 
 .sb-rare-row.rarity-epic {
-  border-color: rgba(167,139,250,0.35);
-  background: rgba(167,139,250,0.06);
+  border-color: rgba(239,114,83,0.35);
+  background: rgba(239,114,83,0.06);
 }
 .sb-rare-row.rarity-legendary {
   border-color: rgba(251,191,36,0.4);

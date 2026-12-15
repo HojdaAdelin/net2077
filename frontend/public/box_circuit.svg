@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 346" fill="none" stroke-linejoin="round">
+  <title>Circuit — Season Box</title>
+  <defs>
+    <linearGradient id="top" x2=".6" y2="1">
+      <stop stop-color="#7191a1"/><stop offset=".23" stop-color="#436477"/>
+      <stop offset=".69" stop-color="#203d51"/><stop offset="1" stop-color="#45647a"/>
+    </linearGradient>
+    <linearGradient id="front" x2=".9" y2=".6">
+      <stop stop-color="#37596e"/><stop offset=".4" stop-color="#172e41"/>
+      <stop offset=".9" stop-color="#102231"/><stop offset="1" stop-color="#213c52"/>
+    </linearGradient>
+    <linearGradient id="side" x2="0" y2="1">
+      <stop stop-color="#0b1c29"/><stop offset=".45" stop-color="#234055"/><stop offset="1" stop-color="#0b1d2b"/>
+    </linearGradient>
+    <linearGradient id="rail" x2="0" y2="1">
+      <stop stop-color="#fff0bf"/><stop offset=".13" stop-color="#e7ae54"/>
+      <stop offset=".4" stop-color="#b87529"/><stop offset=".46" stop-color="#ffdc8c"/>
+      <stop offset=".73" stop-color="#d29540"/><stop offset="1" stop-color="#8f501c"/>
+    </linearGradient>
+    <linearGradient id="edge">
+      <stop stop-color="#88501e"/><stop offset=".12" stop-color="#f6c76c"/>
+      <stop offset=".19" stop-color="#fff0ba"/><stop offset=".3" stop-color="#dc9d43"/>
+      <stop offset=".82" stop-color="#c18136"/><stop offset="1" stop-color="#77451e"/>
+    </linearGradient>
+    <linearGradient id="brass" x2=".85" y2="1">
+      <stop stop-color="#ffe4a0"/><stop offset=".38" stop-color="#ffca65"/>
+      <stop offset=".68" stop-color="#c87928"/><stop offset="1" stop-color="#ffdf91"/>
+    </linearGradient>
+    <linearGradient id="led">
+      <stop stop-color="#2895b8"/><stop offset=".35" stop-color="#c9fcff"/>
+      <stop offset=".63" stop-color="#84ebff"/><stop offset="1" stop-color="#1b8ab1"/>
+    </linearGradient>
+    <radialGradient id="floor">
+      <stop stop-color="#040d14" stop-opacity=".85"/><stop offset="1" stop-opacity="0" stop-color="#020e17"/>
+    </radialGradient>
+    <pattern id="vents" width="12" height="42" patternUnits="userSpaceOnUse">
+      <rect x="2" width="7" height="42" rx="3" fill="#060f19" stroke="#355067"/>
+    </pattern>
+    <g id="bolt">
+      <circle r="3.3" fill="#362415" stroke="#f8c776" stroke-width="1.2"/>
+      <path d="M-1.6 0h3.2" stroke="#af7b3b"/>
+    </g>
+    <g id="strap">
+      <path d="M0 0h25v42l-4 5H4l-4-5Z" fill="url(#edge)" stroke="#ffda88"/>
+      <path d="M0 60h25v96H0z" fill="url(#edge)" stroke="#b37c3a"/>
+      <path d="M7 68h11v71H7z" fill="#172334" stroke="#ffe59e" stroke-width="1.5"/>
+      <path d="M10 73v62" stroke="#406378" stroke-width="2"/>
+      <path d="M-4 24h33v47l-6 7H2l-6-7Z" fill="#0b1a27" stroke="#c0893e" stroke-width="2.5"/>
+      <rect x="1" y="29" width="23" height="35" rx="4" fill="url(#rail)" stroke="#f6c970"/>
+      <path d="M5 36h15m-15 5h15m-15 5h15" stroke="#653f1f" stroke-width="2.5"/>
+      <path d="M7 70h11" stroke="#72e6ff" stroke-width="3"/>
+      <use href="#bolt" x="12" y="11"/><use href="#bolt" x="12" y="149"/>
+    </g>
+    <g id="trace" stroke-linecap="round">
+      <path d="M56 19h36l13 13h20M62 105h15l19-19h24M60 119h29l19-19h12" stroke="#bc8843" stroke-width="2"/>
+      <path d="M60 30h25l11 11h18M57 94h13l19-19h17" stroke="#678ea2" stroke-width="2"/>
+      <circle cx="62" cy="105" r="3" fill="#ffc461"/><circle cx="60" cy="119" r="3" fill="#ffc461"/>
+      <path d="M65 136h5m5 0h5m5 0h5" stroke="#77eaff" stroke-width="4"/>
+    </g>
+  </defs>
+
+  <ellipse cx="258" cy="264" rx="252" ry="76" fill="url(#floor)"/>
+  <path d="M45 251 350 328 486 252 158 192Z" fill="#050e16" opacity=".23"/>
+  <path d="M43 90 170 21 477 92V256L350 325 43 254Z" fill="#091724" stroke="#0b1c29" stroke-width="5"/>
+
+  <!-- Lid, back to front -->
+  <g transform="matrix(1 .23 -1 .54 170 24)">
+    <path d="M0 0h304v124H0z" fill="url(#top)" stroke="#95b0c0" stroke-width="2"/>
+    <path d="M56 9h192v104H56z" fill="#142e41" stroke="#7798aa" stroke-width="2"/>
+    <path d="M65 16h174v88H65z" fill="url(#top)" stroke="#0b1f30" stroke-width="3"/>
+    <path d="M0 4h304M0 119h304" stroke="#ffdf8b" stroke-width="5"/>
+    <path d="M24 0h26v124H24zM254 0h26v124h-26z" fill="url(#brass)" stroke="#ffe2a1" stroke-width="2"/>
+    <path d="M33 8v108M263 8v108" stroke="#fff1bc" stroke-width="3"/>
+    <path d="M44 5v113M274 5v113" stroke="#996124" stroke-width="3"/>
+    <path d="M75 26h31l13 13h66l13-13h31M74 93h30l12-12h71l12 12h30" stroke="#d7a455" stroke-width="2.5"/>
+    <path d="M73 40h22m-22 8h22m-22 8h22m-22 8h22m-22 8h22m114-32h22m-22 8h22m-22 8h22m-22 8h22m-22 8h22" stroke="#102535" stroke-width="5"/>
+    <rect x="104" y="45" width="96" height="28" rx="5" fill="#071624" stroke="#7393a4" stroke-width="2"/>
+    <rect x="112" y="42" width="80" height="19" rx="4" fill="url(#top)" stroke="#89a2ab" stroke-width="2"/>
+    <path d="M106 42h13v23h-13zM185 42h13v23h-13z" fill="url(#rail)"/>
+    <path d="M130 51h44" stroke="#0e2334" stroke-width="4"/>
+  </g>
+
+  <!-- Recessed side panel -->
+  <g transform="matrix(1 -.54 0 1 350 161)">
+    <path d="M0 0h124v160H0z" fill="url(#side)" stroke="#4a7184" stroke-width="2"/>
+    <path d="M0 0h124v10H0zM0 145h124v15H0z" fill="url(#rail)"/>
+    <path d="M12 17h99v22H12zM12 63h99v73H12z" fill="#0a1a29" stroke="#416077" stroke-width="2"/>
+    <rect x="20" y="69" width="82" height="58" rx="5" fill="#1e394c"/>
+    <rect width="72" height="42" transform="translate(25 77)" fill="url(#vents)"/>
+    <path d="M0 45h124v12H0z" fill="#04111c"/>
+    <path d="M0 50h124" stroke="#46c7dc" stroke-width="4"/>
+    <path d="M22 30h74" stroke="#223f51" stroke-width="9"/>
+    <path d="M72 30h5m4 0h5m4 0h5" stroke="#ffcc72" stroke-width="4"/>
+    <path d="M0 0h15v32l-7 6H0zM0 121h8l10 10v29H0zM124 0h-13v32l7 6h6zM124 121h-7l-10 10v29h17z" fill="#b17632"/>
+    <use href="#bolt" x="7" y="12"/><use href="#bolt" x="117" y="12"/>
+    <use href="#bolt" x="7" y="148"/><use href="#bolt" x="117" y="148"/>
+  </g>
+
+  <!-- Front clasps, circuitry and enamel seal -->
+  <g transform="matrix(1 .23 0 1 46 91)">
+    <path d="M0 0h304v160H0z" fill="url(#front)" stroke="#6b8a98" stroke-width="2"/>
+    <path d="M0 0h304v7H0zM0 147h304v13H0z" fill="url(#rail)"/>
+    <path d="M0 45h304v14H0z" fill="#03111d" stroke="#49697c" stroke-width="1.6"/>
+    <path d="M0 52h304" stroke="url(#led)" stroke-width="5"/>
+    <path d="M0 0h18v33l-7 6H0zM0 124h9l12 12v24H0zM304 0h-18v33l7 6h11zM304 124h-9l-12 12v24h21z" fill="url(#rail)" stroke="#ffcf76"/>
+    <path d="M0 0h304" stroke="#fff2b6" stroke-width="2.5"/>
+    <use href="#bolt" x="9" y="13"/><use href="#bolt" x="295" y="13"/>
+    <use href="#bolt" x="9" y="147"/><use href="#bolt" x="295" y="147"/>
+    <use href="#trace"/><use href="#trace" transform="translate(304) scale(-1 1)"/>
+    <use href="#strap" x="24"/><use href="#strap" x="255"/>
+    <path d="M116 132h72" stroke="#071423" stroke-width="12"/>
+    <path d="M124 132h56" stroke="url(#led)" stroke-width="4"/>
+    <g transform="translate(152 67)">
+      <path d="M0-54 47-27V27L0 54-47 27V-27Z" fill="#081725" stroke="#101c29" stroke-width="9"/>
+      <path d="M0-54 47-27V27L0 54-47 27V-27Z" fill="url(#brass)" stroke="#ffe29e" stroke-width="2"/>
+      <path d="M0-44 38-22V22L0 44-38 22V-22Z" fill="url(#front)" stroke="#8c551c" stroke-width="3"/>
+      <path d="M-20 21V-21L13 12V-21H21V22H12L-12-2V21Z" fill="#ffdb85"/>
+      <path d="M-13-21H6V-2Z" fill="#91ebff"/>
+    </g>
+  </g>
+</svg>

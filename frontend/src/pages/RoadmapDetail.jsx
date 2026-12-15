@@ -1,6 +1,7 @@
 import { useState, useEffect, useContext } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
+import TrackHeader, { roadmapTrack } from '../components/TrackHeader';
 import * as api from '../services/api';
 import * as LucideIcons from 'lucide-react';
 import {
@@ -146,8 +147,19 @@ export default function RoadmapDetail() {
     </div>
   );
 
+  const track = roadmapTrack(roadmap);
+  const overall = progress?.totalQuestions > 0 && (
+    <div className="rd-overall-progress">
+      <div className="rd-progress-label">
+        <span>Overall progress</span>
+        <span className="rd-progress-pct">{progress.percent}%</span>
+      </div>
+      <ProgressBar percent={progress.percent} />
+      <span className="rd-progress-sub">{progress.totalSolved} / {progress.totalQuestions} questions</span>
+    </div>
+  );
   return (
-    <div className="container rd-page">
+    <div className="container rd-page learning-roadmap">
       {/* Breadcrumb */}
       <div className="rd-breadcrumb">
         <Link to="/learn" className="rd-breadcrumb-link">Learn</Link>
@@ -156,25 +168,23 @@ export default function RoadmapDetail() {
       </div>
 
       {/* Header */}
-      <div className="rd-header">
+      {track ? <TrackHeader track={track} title={roadmap.title} description={roadmap.description} context="Learning path">
+        <div className="roadmap-meta">
+          <span>{chapters.length} {chapters.length === 1 ? 'chapter' : 'chapters'}</span>
+          <span>{roadmap.lessons} {roadmap.lessons === 1 ? 'lesson' : 'lessons'}</span>
+          <Link to={`/${track}`}>Practice {track === 'linux' ? 'Linux' : 'networking'} <ChevronRight size={14} /></Link>
+        </div>
+        {overall}
+      </TrackHeader> : <div className="rd-header">
         <div className="rd-header-icon">
           <RoadmapIcon name={roadmap.icon} size={28} />
         </div>
         <div className="rd-header-info">
           <h1 className="rd-title">{roadmap.title}</h1>
           <p className="rd-desc">{roadmap.description}</p>
-          {progress && progress.totalQuestions > 0 && (
-            <div className="rd-overall-progress">
-              <div className="rd-progress-label">
-                <span>Overall Progress</span>
-                <span className="rd-progress-pct">{progress.percent}%</span>
-              </div>
-              <ProgressBar percent={progress.percent} />
-              <span className="rd-progress-sub">{progress.totalSolved} / {progress.totalQuestions} questions</span>
-            </div>
-          )}
+          {overall}
         </div>
-      </div>
+      </div>}
 
       {/* Chapters */}
       <div className="rd-chapters">

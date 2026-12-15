@@ -27,6 +27,21 @@
 
 .rd-breadcrumb-link:hover { color: var(--text-primary); }
 
+.container.learning-roadmap {
+  padding: 30px clamp(16px, 3vw, 24px) 80px;
+}
+.learning-roadmap .rd-breadcrumb { margin: 0 0 22px; color: var(--text-secondary); overflow-wrap: anywhere; }
+.learning-roadmap .track-header { margin-bottom: 26px; }
+.learning-roadmap .track-header h1 { font-size: clamp(29px, 3.6vw, 44px); }
+.roadmap-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px; color: var(--track-soft); font-size: 13px; margin-top: 18px; }
+.roadmap-meta a { display: inline-flex; gap: 3px; align-items: center; font-weight: 600; color: var(--track-color); text-decoration: none; }
+.roadmap-meta a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.track-header .rd-overall-progress { margin-top: 22px; }
+.track-header .rd-progress-bar { background: #ffffff21; }
+.track-header .rd-progress-fill { background: var(--track-color); }
+.track-header .rd-progress-label, .track-header .rd-progress-sub { color: var(--track-soft); font-size: 12px; }
+.track-header .rd-progress-pct { color: var(--track-color); }
+
 /* Header */
 .rd-header {
   display: flex;

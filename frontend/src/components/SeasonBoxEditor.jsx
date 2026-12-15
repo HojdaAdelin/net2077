@@ -10,6 +10,8 @@ import '../styles/NameEffects.css';
 
 const TYPES = { gold: 'Gold', item: 'Inventory item', frame: 'Avatar frame', nameEffect: 'Name effect', profileEffect: 'Profile effect' };
 const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
+const CIRCUIT_IMAGE = '/box_circuit.svg';
+const IMAGE_NAMES = { '/season.png': 'Classic', [CIRCUIT_IMAGE]: 'Circuit' };
 const newId = () => `box-${globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`}`;
 
 export default function SeasonBoxEditor() {
@@ -80,7 +82,7 @@ export default function SeasonBoxEditor() {
   const addBox = async () => {
     if (!await discardDraft()) return;
     setSelectedId('new'); setMessage(null); setDirty(true);
-    setConfig({ name: 'New Season Box', image: images.find(src => src.startsWith('/box_')) || '/season.png', cost: 20, duplicateGold: 20, revision: 0,
+    setConfig({ name: 'New Season Box', image: images.includes(CIRCUIT_IMAGE) ? CIRCUIT_IMAGE : '/season.png', cost: 20, duplicateGold: 20, revision: 0,
       prizes: [{ id: newId(), type: 'gold', amount: 10, label: '10 Gold', rarity: 'common', chance: 100, quantity: 1 }] });
   };
   const deleteBox = async () => {
@@ -115,13 +117,24 @@ export default function SeasonBoxEditor() {
         {loading ? <p className="rd-box-note" role="status">Loading Season Box...</p> : config ? (
           <form onSubmit={save}>
             <fieldset disabled={saving} className="rd-box-fields">
-              <div className="rd-box-identity">
-                <label>Box name<input className="rd-input" required maxLength={60} value={config.name || ''} onChange={event => setDraft(previous => ({ ...previous, name: event.target.value }))} /></label>
-                <label>Box image<select className="rd-input" value={config.image || '/season.png'} onChange={event => setDraft(previous => ({ ...previous, image: event.target.value }))}>{[...new Set([...images, config.image].filter(Boolean))].map(image => <option key={image} value={image}>{image.slice(1)}</option>)}</select></label>
-                <img className="rd-box-image-preview" src={config.image || '/season.png'} alt={config.name || 'Box preview'} />
-              </div>
-              {!images.some(image => image.startsWith('/box_')) && <p className="rd-box-note">Add images named box_*.png, box_*.webp or similar to frontend/public, then reload this editor to select them.</p>}
+              <fieldset className="rd-box-designs">
+                <legend>Box design</legend>
+                <div className="rd-box-options">
+                  {[...new Set([...images, config.image].filter(Boolean))].map(image => (
+                    <label className="rd-box-design" key={image}>
+                      <img src={image} alt="" loading="lazy" />
+                      <span>
+                        <input type="radio" name="box-design" value={image} checked={(config.image || '/season.png') === image}
+                          onChange={() => setDraft(previous => ({ ...previous, image }))} />
+                        {IMAGE_NAMES[image] || image.slice(1)}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+                <p className="rd-box-note">The design applies to this box only. Add more images as box_* files in frontend/public.</p>
+              </fieldset>
               <div className="rd-box-settings">
+                <label>Box name<input className="rd-input" required maxLength={60} value={config.name || ''} onChange={event => setDraft(previous => ({ ...previous, name: event.target.value }))} /></label>
                 <label>Opening cost (gold)<input className="rd-input" type="number" min="0" max="1000000000" step="1" required value={config.cost}
                   onChange={event => setDraft(previous => ({ ...previous, cost: event.target.value }))} /></label>
                 <label>Duplicate cosmetic (gold)<input className="rd-input" type="number" min="0" max="1000000000" step="1" required value={config.duplicateGold}

@@ -54,13 +54,9 @@ export default function DailyActivityChart({ data }) {
   };
 
   return (
-    <div className="activity-chart-card">
-      <div className="activity-chart-header">
-        <div className="activity-chart-summary">
-          <span className="activity-chart-total">{total.toLocaleString()}</span>
-          <span className="activity-chart-total-label">questions solved</span>
-          <p>{activeDays} active {activeDays === 1 ? 'day' : 'days'} <span aria-hidden="true">·</span> {(total / days.length).toLocaleString('en-GB', { maximumFractionDigits: 1 })} / day</p>
-        </div>
+    <div className="activity-chart">
+      <div className="report-heading">
+        <h2 id="daily-activity-title">Daily activity</h2>
         <div className="activity-chart-period" role="group" aria-label="Activity period">
           {[7, 30].map(value => (
             <button key={value} type="button" aria-pressed={period === value}
@@ -69,6 +65,13 @@ export default function DailyActivityChart({ data }) {
             </button>
           ))}
         </div>
+      </div>
+
+      <div className="report-total">
+        <strong>{total.toLocaleString()}</strong> {total === 1 ? 'question' : 'questions'} solved
+        <span className="activity-chart-averages">
+          {activeDays} active {activeDays === 1 ? 'day' : 'days'} · {(total / days.length).toLocaleString('en-GB', { maximumFractionDigits: 1 })} / day
+        </span>
       </div>
 
       <div className="activity-chart-readout" aria-live="polite" aria-atomic="true">

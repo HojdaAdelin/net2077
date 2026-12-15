@@ -30,6 +30,7 @@ export const getUserProgress = async (req, res) => {
       solvedCount: totalSolvedByCategories,
       solvedQuestions,
       solvedByTag: user.solvedByTag,
+      isStats: { solved: isSolved },
       terminalStats: user.terminalStats,
       networkLabStats: user.networkLabStats,
       simulations: user.simulations,

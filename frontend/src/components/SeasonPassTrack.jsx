@@ -1,7 +1,7 @@
 import { useState, useEffect, useContext, useRef } from 'react';
 import {
   Zap, Lock, Crown, Gift, X,
-  ChevronLeft, ChevronRight, LogIn, Ticket, ShieldCheck, Star,
+  ChevronLeft, ChevronRight, LogIn, Ticket, ShieldCheck, Star, ArrowRight,
 } from 'lucide-react';
 import GoldIcon from './GoldIcon';
 import { Link } from 'react-router-dom';
@@ -55,35 +55,9 @@ export default function SeasonPassTrack() {
   }, [open]);
 
   if (loading) return (
-    <div className="spt-card spt-skeleton-card">
-      <div className="spt-card-top">
-        <div className="spt-skeleton spt-skeleton-icon" />
-        <div className="spt-card-title-block">
-          <div className="spt-skeleton spt-skeleton-title" />
-          <div className="spt-skeleton spt-skeleton-pill" />
-        </div>
-        <div className="spt-skeleton spt-skeleton-btn" />
-        <div className="spt-skeleton spt-skeleton-btn" />
-      </div>
-      <div className="spt-card-middle">
-        <div className="spt-stats-row">
-          {[...Array(4)].map((_, i) => (
-            <div key={i} style={{ display: 'flex', alignItems: 'center' }}>
-              <div className="spt-stat">
-                <div className="spt-skeleton spt-skeleton-stat-val" />
-                <div className="spt-skeleton spt-skeleton-stat-lbl" />
-              </div>
-              {i < 3 && <div className="spt-stat-sep" />}
-            </div>
-          ))}
-        </div>
-        <div className="spt-xp-block">
-          <div className="spt-xp-bar-wrap" style={{ flex: 1 }}>
-            <div className="spt-skeleton" style={{ width: '100%', height: '100%', borderRadius: 4 }} />
-          </div>
-          <div className="spt-skeleton spt-skeleton-xp-label" />
-        </div>
-      </div>
+    <div className="spt-card" role="status" aria-label="Loading Season Pass">
+      <div className="spt-skeleton spt-skeleton-title" />
+      <div className="spt-skeleton spt-xp-bar-wrap" />
     </div>
   );
 
@@ -94,7 +68,7 @@ export default function SeasonPassTrack() {
         <div className="spt-teaser-left">
           <div className="spt-teaser-icon"><Ticket size={20} /></div>
           <div>
-            <p className="spt-teaser-title">Season Pass</p>
+            <h2 className="spt-teaser-title">Season Pass</h2>
             <p className="spt-teaser-sub">Log in to track your progress and earn rewards</p>
           </div>
         </div>
@@ -130,7 +104,7 @@ export default function SeasonPassTrack() {
   const startLevel  = page * LEVELS_PER_PAGE + 1;
   const endLevel    = Math.min(startLevel + LEVELS_PER_PAGE - 1, pass.totalLevels);
   const visibleLvls = Array.from({ length: endLevel - startLevel + 1 }, (_, i) => startLevel + i);
-  const currentPage = Math.max(0, Math.floor(userLevel / LEVELS_PER_PAGE));
+  const currentPage = Math.max(0, Math.min(totalPages - 1, Math.floor(userLevel / LEVELS_PER_PAGE)));
 
   const handleCollect = async (lvl, tier) => {
     const key = `${lvl}-${tier}`;
@@ -168,108 +142,56 @@ export default function SeasonPassTrack() {
 
   const canAffordPremium = userGold >= (pass.premiumCost || 0);
 
-  /* ── Summary card ──────────────────────────────────────────── */
   return (
     <>
-      <div className="spt-card">
-
-        {/* Top row: icon + name + tier */}
+      <section className="spt-card" aria-label="Season Pass">
         <div className="spt-card-top">
-          <div className="spt-card-icon"><Ticket size={18} /></div>
-          <div className="spt-card-title-block">
-            <span className="spt-card-name">{pass.name}</span>
-            {pass.hasPremium && (
-              <span className={`spt-tier-pill ${isPremium ? 'premium' : 'free'}`}>
-                {isPremium
-                  ? <><ShieldCheck size={10} /> Premium</>
-                  : <><Lock size={10} /> Free Track</>}
-              </span>
-            )}
-          </div>
+          <h2 className="spt-card-name"><Ticket size={21} aria-hidden="true" />{pass.name}</h2>
+          {pass.hasPremium && (
+            <span className={`spt-tier-pill ${isPremium ? 'premium' : 'free'}`}>
+              {isPremium ? <><ShieldCheck size={12} /> Premium</> : 'Free'}
+            </span>
+          )}
           {pass.bestRewards?.length > 0 && (
-            <button className="spt-btn-highlights" onClick={() => setShowBest(true)}>
-              <Star size={13} />
-              Top Rewards
+            <button type="button" className="spt-btn-highlights" onClick={() => setShowBest(true)}>
+              <Star size={14} /> Top rewards
             </button>
           )}
-          <button
-            className="spt-btn-secondary spt-view-pass"
-            onClick={() => { setOpen(true); setPage(currentPage); }}
-          >
-            View Pass
-            <SeasonRewardBadge />
+        </div>
+
+        <div className="spt-progress">
+          <div className="spt-progress-level">
+            <span><strong>Level {userLevel}</strong> / {pass.totalLevels}</span>
+            <span>{userXP.toLocaleString()} pass XP</span>
+          </div>
+          <div className="spt-xp-bar-wrap" role="progressbar" aria-label="Season Pass level"
+            aria-valuenow={isMaxLevel ? 100 : Math.round(xpPct)}>
+            <div className="spt-xp-bar-fill" style={{ width: isMaxLevel ? '100%' : `${xpPct}%` }} />
+          </div>
+          {isMaxLevel ? <span>Max level reached</span> : (
+            <div className="spt-progress-label">
+              <span>{xpInLevel} / {xpPerLevel} XP</span>
+              <span>{xpPerLevel - xpInLevel} XP to level {userLevel + 1}</span>
+            </div>
+          )}
+        </div>
+
+        <div className="spt-card-actions">
+          <button type="button" className="spt-view-pass"
+            onClick={() => { setOpen(true); setPage(currentPage); }}>
+            View pass <ArrowRight size={16} /><SeasonRewardBadge />
           </button>
+          {pass.hasPremium && !isPremium && (
+            <button type="button" className="spt-btn-premium" onClick={handleBuyPremium}
+              disabled={buying || !canAffordPremium}
+              title={canAffordPremium ? 'Unlock exclusive Premium rewards' : 'Not enough gold to upgrade'}>
+              <Crown size={16} />
+              {buying ? 'Upgrading…' : `Buy Premium · ${pass.premiumCost} gold`}
+            </button>
+          )}
         </div>
-
-        {/* Middle: stats + XP bar */}
-        <div className="spt-card-middle">
-          {/* Stat group */}
-          <div className="spt-stats-row">
-            <div className="spt-stat">
-              <span className="spt-stat-val">{userLevel}</span>
-              <span className="spt-stat-lbl">Level</span>
-            </div>
-            <div className="spt-stat-sep" />
-            <div className="spt-stat">
-              <span className="spt-stat-val">{pass.totalLevels}</span>
-              <span className="spt-stat-lbl">Total Levels</span>
-            </div>
-            <div className="spt-stat-sep" />
-            <div className="spt-stat">
-              <span className="spt-stat-val">{userXP.toLocaleString()}</span>
-              <span className="spt-stat-lbl">Pass XP</span>
-            </div>
-            <div className="spt-stat-sep" />
-            <div className="spt-stat">
-              <span className="spt-stat-val">{xpPerLevel}</span>
-              <span className="spt-stat-lbl">XP / Level</span>
-            </div>
-          </div>
-
-          {/* XP bar */}
-          <div className="spt-xp-block">
-            <div className="spt-xp-bar-wrap">
-              <div className="spt-xp-bar-fill" style={{ width: isMaxLevel ? '100%' : `${xpPct}%` }} />
-            </div>
-            {isMaxLevel
-              ? <span className="spt-xp-next spt-xp-maxed">Max Level</span>
-              : <span className="spt-xp-next">→ Level {userLevel + 1}</span>
-            }
-          </div>
-        </div>
-
-        {/* Bottom: buy premium (if applicable) */}
-        {pass.hasPremium && !isPremium && (
-          <div className="spt-card-bottom">
-            <div className="spt-premium-info">
-              <Crown size={14} className="spt-premium-crown" />
-              <span className="spt-premium-desc">
-                Unlock the Premium track and earn exclusive rewards
-              </span>
-            </div>
-            <div className="spt-premium-buy">
-              <span className={`spt-premium-cost ${!canAffordPremium ? 'insufficient' : ''}`}>
-                <GoldIcon size={13} /> {pass.premiumCost} Gold
-              </span>
-              <button
-                className={`spt-btn-premium ${!canAffordPremium ? 'disabled' : ''}`}
-                onClick={handleBuyPremium}
-                disabled={buying || !canAffordPremium}
-              >
-                {buying ? 'Upgrading...' : 'Upgrade to Premium'}
-              </button>
-            </div>
-            {buyErr && <p className="spt-buy-err">{buyErr}</p>}
-          </div>
-        )}
-
-        {pass.hasPremium && isPremium && (
-          <div className="spt-card-bottom spt-card-bottom--owned">
-            <ShieldCheck size={14} className="spt-owned-icon" />
-            <span className="spt-owned-txt">You own the Premium track for this season</span>
-          </div>
-        )}
-      </div>
+        {buyErr && <p className="spt-buy-err" role="alert">{buyErr}</p>}
+      </section>
 
       {/* ── Modal ──────────────────────────────────────────────── */}
       {open && (

@@ -8,33 +8,6 @@
   color: var(--text-primary);
 }
 .ph-network { --ink: #457ccd; }
-.ph-hero {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  padding: clamp(26px, 4vw, 56px);
-  border-radius: 20px;
-  color: #f5fffc;
-  background: linear-gradient(115deg, #272217 12%, #493919 78%, #625020);
-}
-.ph-network .ph-hero { background: linear-gradient(115deg, #111d31 12%, #1e385b 75%, #295788); }
-.ph-hero::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background-image: linear-gradient(#ffffff12 1px, transparent 1px), linear-gradient(90deg, #ffffff12 1px, transparent 1px);
-  background-size: 24px 24px;
-  mask-image: linear-gradient(90deg, transparent 15%, black);
-}
-.ph-hero h1 { color: inherit; font-size: clamp(2.3rem, 5vw, 4.3rem); line-height: 1.05; letter-spacing: -.055em; margin: 0; }
-.ph-hero p { max-width: 52ch; color: #d0e1e2; line-height: 1.55; margin: 14px 0 0; }
-.ph-hero-icon { width: clamp(62px, 10vw, 116px); height: auto; flex: none; color: #ffda79; transform: rotate(-6deg); }
-.ph-network .ph-hero-icon { color: #accfff; }
 .ph-columns h2, .ph-progress h2 { font-size: 1.35rem; letter-spacing: -.035em; margin: 0 0 16px; }
 .ph-columns h3, .ph-progress h3 { font-size: .99rem; margin: 0; }
 .ph-progress, .ph-bank, .ph-quests { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; }
@@ -77,8 +50,6 @@
 @media(max-width: 760px) {
   .ph-columns { grid-template-columns: minmax(0, 1fr); }
   .ph-page { width: calc(100% - 24px); margin-top: 16px; }
-  .ph-hero-icon { width: 46px; }
-  .ph-hero { gap: 10px; padding: 23px 18px; }
 }
 
 .ph-bank { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(235px,100%),1fr)); gap: 12px; overflow: visible; background: transparent; border: 0; }

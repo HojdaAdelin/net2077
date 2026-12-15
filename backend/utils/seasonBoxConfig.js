@@ -28,7 +28,8 @@ export async function loadSeasonBoxes() {
 }
 export const seasonBoxSummary = config => ({ _id: config._id, name: config.name, image: config.image, cost: config.cost, revision: config.revision });
 export async function seasonBoxImages() {
-  const names = new Set();
+  // Built-in artwork is served by the client, including on separate frontend deployments.
+  const names = new Set(['/box_circuit.svg']);
   for (const directory of ['../../frontend/public/', '../../frontend/dist/']) {
     try {
       for (const file of await readdir(new URL(directory, import.meta.url), { withFileTypes: true })) {

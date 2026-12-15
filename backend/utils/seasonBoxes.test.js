@@ -69,6 +69,7 @@ test('root editor loads the chosen configuration with box list and asset choices
   const res = response(); await getSeasonBoxConfig({ query: { boxId: 'box-extra' } }, res);
   assert.equal(res.statusCode, 200); assert.equal(res.body.config._id, 'box-extra');
   assert.equal(res.body.boxes[0]._id, 'season-box'); assert.ok(res.body.images.includes('/season.png'));
+  assert.ok(res.body.images.includes('/box_circuit.svg'));
   const missing = response(); await getSeasonBoxConfig({ query: { boxId: 'missing' } }, missing); assert.equal(missing.statusCode, 404);
 });
 test('create assigns an independent ID and validates the complete configuration', async t => {
@@ -83,9 +84,10 @@ test('save targets only the selected ID and guards concurrent edits without resu
   database(t, [box()]);
   let query, options;
   t.mock.method(SeasonBoxConfig, 'findOneAndUpdate', (filter, update, opts) => { query = filter; options = opts; return { lean: async () => ({ ...box(), ...update.$set, revision: 3 }) }; });
-  const res = response(); await saveSeasonBoxConfig({ body: { ...box(), cost: 99 } }, res);
+  const res = response(); await saveSeasonBoxConfig({ body: { ...box(), cost: 99, image: '/box_circuit.svg' } }, res);
   assert.equal(res.statusCode, 200); assert.deepEqual(query, { _id: 'box-extra', revision: 2 }); assert.equal(options.upsert, false);
   assert.equal(res.body.config.cost, 99);
+  assert.equal(publicSeasonBox(res.body.config).image, '/box_circuit.svg');
   const stale = response(); await saveSeasonBoxConfig({ body: { ...box(), revision: 1 } }, stale); assert.equal(stale.statusCode, 409);
   const removed = response(); await saveSeasonBoxConfig({ body: { ...box('removed') } }, removed); assert.equal(removed.statusCode, 404);
 });

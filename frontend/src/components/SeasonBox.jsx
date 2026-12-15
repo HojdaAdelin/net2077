@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
-import { Coins, RotateCcw, Zap, Sparkles, X, FastForward, Gauge, Gift } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Coins, RotateCcw, Zap, Sparkles, X, FastForward, Gauge, Gift, Eye } from 'lucide-react';
 import { API_URL } from '../config';
 import '../styles/SeasonBox.css';
 
@@ -79,7 +80,7 @@ function formatTimeAgo(dateStr) {
   return `${Math.floor(hrs / 24)}d ago`;
 }
 
-export default function SeasonBox({ box, compact = false, busy = false, onOpeningChange, userGold, onGoldChange, onInventoryChange }) {
+export default function SeasonBox({ box, picker, guest = false, busy = false, onOpeningChange, userGold, onGoldChange, onInventoryChange }) {
   const boxId = box?.id || 'season-box';
   const [identity, setIdentity] = useState({ name: box?.name || 'Season Box', image: box?.image || '/season.png' });
   const [unavailable, setUnavailable] = useState(false);
@@ -221,7 +222,7 @@ export default function SeasonBox({ box, compact = false, busy = false, onOpenin
   };
 
   const handleOpen = async () => {
-    if (busy || spinning || unavailable || prizes.length === 0) return;
+    if (guest || busy || spinning || unavailable || prizes.length === 0) return;
     if (onOpeningChange?.(true) === false) return;
     setError('');
     setAllResults([]);
@@ -279,12 +280,11 @@ export default function SeasonBox({ box, compact = false, busy = false, onOpenin
   return (
     <>
 
-      <div className={`season-box-card${compact ? ' season-box-card--compact' : ''}`}>
-        {(compact || identity.name !== 'Season Box') && <h4 className="season-box-name">{identity.name}</h4>}
-        <img
-          src={identity.image || '/season.png'}
-          alt={identity.name}
-          className="season-box-img season-box-img--clickable"
+      <div className="season-box-card">
+        <button
+          type="button"
+          className="season-box-preview"
+          aria-label={`View ${identity.name} rewards and drop chances`}
           onClick={() => {
             setShowContents(true);
             setLoadingRare(true);
@@ -294,44 +294,54 @@ export default function SeasonBox({ box, compact = false, busy = false, onOpenin
               .catch(() => setRecentRare([]))
               .finally(() => setLoadingRare(false));
           }}
-          title="Click to see possible rewards"
-        />
+        >
+          <img src={identity.image || '/season.png'} alt={identity.name} className="season-box-img" />
+          <span><Eye size={14} /> View rewards</span>
+        </button>
 
-        {loadingPrizes ? <SeasonBoxLoadingControls label="Loading prizes" /> : <div className="season-box-footer">
-
-          <div className="sb-count-selector">
-            {COUNTS.map(n => (
-              <button
-                key={n}
-                className={`sb-count-btn ${openCount === n ? 'active' : ''}`}
-                onClick={() => setOpenCount(n)}
-                disabled={spinning}
-              >
-                {n}×
-              </button>
-            ))}
-          </div>
-
-          {(error || prizesError) && <p className="season-box-error" role="alert">{error || prizesError}</p>}
-
-          <button
-            className={`season-box-btn ${!canOpen ? 'disabled' : ''}`}
-            onClick={handleOpen}
-            disabled={!canOpen}
-          >
-            {spinning ? (
-              <><span className="sb-spin-dot" /> Opening...</>
+        {loadingPrizes ? (
+          <SeasonBoxLoadingControls label="Loading prizes" />
+        ) : (
+          <div className="season-box-footer">
+            {picker || (identity.name !== 'Season Box' && <h3 className="season-box-name">{identity.name}</h3>)}
+            {guest ? (
+              <>
+                <p>Log in to open a box for {cost} gold.</p>
+                <Link to="/login" className="season-box-btn">Log in</Link>
+              </>
             ) : (
-              <><Coins size={16} /> Open {openCount > 1 ? `${openCount}×` : ''} / {totalCost} Gold</>
+              <>
+                {!picker && <span className="sb-quantity-label">Quantity</span>}
+                <div className="sb-count-selector" role="group" aria-label="Boxes to open">
+                  {COUNTS.map(n => (
+                    <button type="button" key={n}
+                      className={`sb-count-btn ${openCount === n ? 'active' : ''}`}
+                      aria-pressed={openCount === n}
+                      onClick={() => setOpenCount(n)}
+                      disabled={spinning}
+                    >
+                      {n}×
+                    </button>
+                  ))}
+                </div>
+                <button type="button" className={`season-box-btn ${!canOpen ? 'disabled' : ''}`}
+                  onClick={handleOpen} disabled={!canOpen}>
+                  {spinning ? (
+                    <><span className="sb-spin-dot" /> Opening...</>
+                  ) : (
+                    <>Open {openCount > 1 ? `${openCount}×` : 'box'} · {totalCost.toLocaleString()} gold</>
+                  )}
+                </button>
+                {(error || prizesError) && <p className="season-box-error" role="alert">{error || prizesError}</p>}
+                {!canOpen && !spinning && prizes.length > 0 && (userGold ?? 0) < totalCost && (
+                  <p className="season-box-insufficient">
+                    {(totalCost - (userGold ?? 0)).toLocaleString()} more gold needed
+                  </p>
+                )}
+              </>
             )}
-          </button>
-
-          {!canOpen && !spinning && prizes.length > 0 && (userGold ?? 0) < totalCost && (
-            <p className="season-box-insufficient">
-              Need {totalCost} gold (have {userGold ?? 0})
-            </p>
-          )}
-        </div>}
+          </div>
+        )}
       </div>
 
       {showReel && (

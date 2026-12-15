@@ -1,6 +1,7 @@
 import { useCallback, useContext, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, ArrowRight, Monitor, Terminal, Network, Cpu, Trophy, FileCheck, GraduationCap, RotateCcw, Check } from 'lucide-react';
+import TrackHeader from '../components/TrackHeader';
 import { AuthContext } from '../context/AuthContext';
 import { useConfirm } from '../context/ConfirmContext';
 import { API_URL } from '../config';
@@ -102,10 +103,15 @@ export default function PracticeHub({ track }) {
   }
 
   return <main className={'paper-grid ph-surface ph-' + track}><div className="ph-page">
-    <header className="ph-hero">
-      <div><h1>{title} practice</h1><p>{linux ? 'Work through shell commands, system administration and embedded computing.' : 'Study protocols and addressing, then put your knowledge to work in a network lab.'}</p></div>
-      <TrackIcon className="ph-hero-icon" aria-hidden="true" strokeWidth={1.15} />
-    </header>
+    <TrackHeader track={track} context="Practice" title={linux ? 'Linux' : 'Networking'}
+      description={linux
+        ? 'Work with files, permissions and processes, then try the commands in a Linux terminal.'
+        : 'Practice addressing and routing, then follow a packet through a network you configure.'}>
+      <div className="track-actions">
+        <button type="button" onClick={() => setQuiz(categories[0])}>Practice questions <ArrowRight size={15} /></button>
+        <Link to={linux ? '/terminal' : '/network-lab/problems'}>{linux ? 'Open terminal' : 'Open Network Lab'} <ArrowUpRight size={15} /></Link>
+      </div>
+    </TrackHeader>
     {error && <p role="alert">{error} <button onClick={refresh}>Retry</button></p>}
     {notice && <p role="status" className="ph-notice">{notice}</p>}
     {!data && !error && <PracticeSkeleton categories={categories} signedIn={Boolean(user)}/>}

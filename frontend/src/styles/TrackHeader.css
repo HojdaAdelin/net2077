@@ -1,0 +1,53 @@
+.track-design {
+  position: relative; isolation: isolate; overflow: hidden;
+  color: #f7fafb; background: radial-gradient(ellipse at 86% 20%, var(--track-glow), transparent 62%), var(--track-bg);
+}
+.track-linux {
+  --track-bg: #241e19; --track-glow: #543c21; --track-color: #ffce7e; --track-soft: #d7cdbf;
+  --case-lid: #f8e6bb; --case-face: #d3b480; --case-side: #917044; --case-edge: #fff2cc;
+  --phosphor: #ffce78; --glass: #50351c;
+}
+.track-network { --track-bg: #0e2135; --track-glow: #183f62; --track-color: #94d6ff; --track-soft: #b7cfdf; }
+.track-header { display: flex; align-items: center; padding: clamp(26px, 3.2vw, 42px); min-height: 256px; border-radius: 16px; }
+.track-copy { width: 57%; overflow-wrap: anywhere; }
+.track-label { display: inline-flex; gap: 9px; align-items: center; font: 600 12px/1.3 Consolas, monospace; text-transform: uppercase; letter-spacing: .1em; color: var(--track-color); }
+.track-header h1 { margin: 13px 0 0; color: inherit; font-size: clamp(34px, 4vw, 55px); line-height: 1.08; letter-spacing: -.05em; font-weight: 640; }
+.track-header p { color: var(--track-soft); margin: 12px 0 0; font-size: 15px; line-height: 1.6; max-width: 53ch; text-wrap: pretty; }
+.track-scene { position: absolute; z-index: -1; right: 0; top: 0; width: 46%; height: 100%; }
+.track-design :is(.study-art,.track-network-art,.milestone-art) { display: block; width: 100%; height: 100%; color: var(--track-color); }
+.track-scene .milestone-art { overflow: visible; }
+.track-scene svg { mask-image: linear-gradient(90deg, transparent, black 17%); }
+.track-network-art { filter: hue-rotate(43deg) saturate(1.1); }
+.track-actions { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; margin-top: 21px; }
+.track-actions :is(a,button) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 39px;
+  color: var(--track-color); text-decoration: none; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.track-actions button { padding: 8px 15px; background: var(--track-color); color: var(--track-bg); border: none; border-radius: 7px; }
+.track-actions button:hover { filter: brightness(1.09); }
+.track-actions a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.track-actions :is(a,button):focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.track-cover { height: clamp(152px, 15vw, 204px); margin: -24px -24px 6px; border-radius: 11px 11px 0 0; }
+.track-cover :is(.study-art,.track-network-art) { mask-image: linear-gradient(90deg, transparent, black 22%, black 78%, transparent); }
+@media (max-width: 760px) {
+  .track-header { padding: 24px; min-height: 218px; }
+  .track-copy { width: 63%; }
+  .track-scene { width: 41%; }
+  .track-header p { font-size: 14px; }
+}
+@media (max-width: 590px) {
+  .track-header { display: block; padding: 20px; }
+  .track-header .track-copy { width: auto; }
+  .track-header h1 { font-size: 31px; max-width: 69%; margin-top: 9px; }
+  .track-header p { margin-top: 20px; }
+  .track-label { font-size: 10px; }
+  .track-header .track-scene { top: 5px; right: 0; width: 38%; height: 104px; }
+  .track-scene .track-network-art { width: 100%; }
+  .track-actions { gap: 10px 14px; margin-top: 17px; }
+  .track-actions :is(a,button) { font-size: 12px; }
+}
+@media (max-width: 365px) {
+  .track-header { padding-inline: 15px; }
+  .track-header h1 { font-size: 27px; }
+  .track-actions button { padding-inline: 10px; gap: 6px; }
+}

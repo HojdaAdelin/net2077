@@ -515,6 +515,7 @@
   .nl-history-tools { margin-left: 2px; padding-left: 3px; }
   .nl-zoom-dock { padding: 2px; }
   .nl-canvas-controls { bottom: 9px; right: 9px; }
+  .nl-canvas-controls .nl-overview { width: 110px; height: 68px; }
 }
 @container workspace (max-width: 430px) {
   .nl-workspace .nl-toolbar { gap: 4px; }

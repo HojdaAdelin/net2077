@@ -7,6 +7,7 @@ export default function SeasonBoxes({ onCountChange, ...props }) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [reload, setReload] = useState(0);
+  const [selectedId, setSelectedId] = useState(null);
   const [openingId, setOpeningId] = useState(null);
   const openingRef = useRef(null);
   useEffect(() => {
@@ -27,14 +28,22 @@ export default function SeasonBoxes({ onCountChange, ...props }) {
     <SeasonBoxLoadingControls label="Loading Season Boxes" />
   </div>;
   if (error) return <div className="season-boxes-status" role="alert"><p>{error}</p><button type="button" className="btn btn-primary" onClick={() => setReload(value => value + 1)}>Try again</button></div>;
-  return <div className={`season-boxes${boxes.length > 1 ? ' season-boxes--multiple' : ''}`}>
-    {boxes.map(box => <SeasonBox key={box.id} box={box} compact={boxes.length > 1} busy={openingId !== null} {...props}
+  const box = boxes.find(item => item.id === selectedId) || boxes[0];
+  const picker = boxes.length > 1 && (
+    <select className="season-box-picker" aria-label="Choose a Season Box" disabled={openingId !== null}
+      value={box.id} onChange={event => setSelectedId(event.target.value)}>
+      {boxes.map((item, index) => (
+        <option key={item.id} value={item.id}>{index + 1}/{boxes.length} · {item.name}</option>
+      ))}
+    </select>
+  );
+  return (
+    <SeasonBox key={box.id} box={box} picker={picker} busy={openingId !== null} {...props}
       onOpeningChange={active => {
-        if (active) {
-          if (openingRef.current) return false;
-          openingRef.current = box.id; setOpeningId(box.id);
-        } else if (openingRef.current === box.id) { openingRef.current = null; setOpeningId(null); }
+        if (active && openingRef.current) return false;
+        openingRef.current = active ? box.id : null;
+        setOpeningId(openingRef.current);
         return true;
-      }} />)}
-  </div>;
+      }} />
+  );
 }

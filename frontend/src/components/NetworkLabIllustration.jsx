@@ -1,7 +1,7 @@
 import { useId } from 'react';
 
 // Axonometric rack units share the same face and port spacing.
-function Unit({ x, y, wide = false }) {
+export function RackUnit({ x, y, wide = false }) {
   return <g transform={`translate(${x} ${y}) scale(${wide ? 1 : .68})`} strokeLinejoin="round">
     <path d="M-65 0 0 33 65 0V14L0 47-65 14Z" fill="#113d3e" stroke="#7abdaf" />
     <path d="M0 33 65 0V14L0 47Z" fill="#09272d" stroke="#62988f" />
@@ -17,9 +17,9 @@ function Unit({ x, y, wide = false }) {
   </g>;
 }
 
-export default function NetworkLabIllustration() {
+export default function NetworkLabIllustration({ className = 'npc-illustration' }) {
   const pattern = useId().replace(/:/g, '');
-  return <svg className="npc-illustration" aria-hidden="true" viewBox="0 0 400 220" fill="none">
+  return <svg className={className} aria-hidden="true" viewBox="0 0 400 220" fill="none">
     <defs>
       <pattern id={pattern} patternUnits="userSpaceOnUse" width="56" height="28">
         <path d="M0 0 56 28M0 28 56 0" stroke="#658e89" strokeWidth=".7" opacity=".35" />
@@ -37,9 +37,9 @@ export default function NetworkLabIllustration() {
     <g fill="#b9ffe3" stroke="#12564c" strokeWidth="1.6">
       <circle cx="161" cy="136" r="3.5" /><circle cx="208" cy="160" r="3.5" /><circle cx="282" cy="203" r="3.5" /><circle cx="343" cy="92" r="3.5" />
     </g>
-    <Unit x={111} y={45} />
-    <Unit x={316} y={63} /><Unit x={316} y={50} /><Unit x={316} y={37} />
-    <Unit x={211} y={103} wide /><Unit x={211} y={82} wide />
+    <RackUnit x={111} y={45} />
+    <RackUnit x={316} y={63} /><RackUnit x={316} y={50} /><RackUnit x={316} y={37} />
+    <RackUnit x={211} y={103} wide /><RackUnit x={211} y={82} wide />
     <path d="M193 79h18l-5-5m5 5-5 5m23 1h-18l5-5m-5 5 5 5" stroke="#8ffcd3" strokeWidth="2" />
     <g stroke="#8ed8c5" strokeLinejoin="round">
       <path d="M58 167 105 143 149 165 102 189Z" fill="#123a3b" />
@@ -50,6 +50,6 @@ export default function NetworkLabIllustration() {
       <path d="M71 166 105 149 126 159 92 176Z" fill="#08252b" stroke="#508e84" />
       <path d="M77 169 111 152M84 172 118 155" stroke="#508e84" />
     </g>
-    <Unit x={324} y={159} />
+    <RackUnit x={324} y={159} />
   </svg>;
 }
