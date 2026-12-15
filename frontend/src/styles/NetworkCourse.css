@@ -53,9 +53,10 @@
 .nc-workspace-heading > span:nth-child(2) { margin-left: auto; }
 .nc-workspace-heading button { display: flex; align-items: center; gap: 5px; padding: 5px; border: 0; background: transparent; color: var(--text-secondary); font-size: 10px; }
 .nc-workspace .nl-page { padding: 0; }
-.nc-workspace .nl-workspace { grid-template-columns: 155px minmax(250px,1fr) 255px; box-shadow: none; border-radius: 6px; --nl-canvas-height: 550px; }
-.nc-workspace .nl-sidebar { padding: 14px 10px; }
-.nc-workspace .nl-device-palette .nl-palette-device { padding-inline: 5px; }
+.nc-workspace .nl-workspace { height: clamp(590px, 76dvh, 810px); box-shadow: none; }
+.nc-workspace .nl-workspace-view:fullscreen .nl-workspace { height: 100%; }
+@container workspace (max-width: 900px) { .nc-workspace .nl-workspace-view .nl-workspace { height: auto; } }
+
 .nc-checkpoint { border-top: 1px solid var(--border); margin-top: 30px; padding-top: 24px; }
 .nc-checkpoint-title h2 { margin: 7px 0; font-size: 23px; letter-spacing: -.03em; font-weight: 550; }
 .nc-checkpoint-title p { font-size: 12px; color: var(--text-secondary); }
@@ -73,9 +74,9 @@
 [data-theme="dark"] .nc-primary { color: #171010; }
 .nc-next { display: inline-flex; gap: 8px; align-items: center; color: var(--text-primary); font-size: 12px; }
 .nc-guide-reminder { display: block; margin-top: 12px; color: var(--text-muted); font-size: 11px; }
-@media (max-width: 1500px) { .nc-layout { grid-template-columns: 210px minmax(0,1fr); gap: 20px; } .nc-sidebar { width: 210px; } .nc-workspace .nl-workspace { grid-template-columns: 145px minmax(210px,1fr) 255px; } }
+@media (max-width: 1500px) { .nc-layout { grid-template-columns: 210px minmax(0,1fr); gap: 20px; } .nc-sidebar { width: 210px; }  }
 @media (max-width: 1000px) { .nc-layout { grid-template-columns: 1fr; } .nc-main { grid-column: 1; } .nc-sidebar { top: 128px; width: min(300px, calc(100vw - 56px)); max-height: calc(100dvh - 144px); border: 1px solid var(--border); padding: 16px; border-radius: 5px; box-shadow: 0 8px 24px var(--shadow); } .nc-course-title { display: none; } .nc-sidebar details:first-of-type { border: 0; } }
-@media (max-width: 700px) { .nc-page { padding: 16px 14px 40px; } .nc-topbar > span:nth-child(2) { display: none; } .nc-topbar { font-size: 10px; } .nc-lesson-header { align-items: flex-start; } .nc-lesson-state { font-size: 9px; } .nc-brief { grid-template-columns: 1fr; } .nc-brief section + section { border-left: 0; border-top: 1px solid var(--border); padding-left: 0; } .nc-workspace .nl-workspace { grid-template-columns: minmax(0,1fr); } .nc-workspace .nl-sidebar { grid-column: 1; } .nc-workspace .nl-editor { grid-column: 1; } }
+@media (max-width: 700px) { .nc-page { padding: 16px 14px 40px; } .nc-topbar > span:nth-child(2) { display: none; } .nc-topbar { font-size: 10px; } .nc-lesson-header { align-items: flex-start; } .nc-lesson-state { font-size: 9px; } .nc-brief { grid-template-columns: 1fr; } .nc-brief section + section { border-left: 0; border-top: 1px solid var(--border); padding-left: 0; }    }
 
 /* Course navigation folds away while the workspace keeps its classic layout. */
 .nc-layout { position: relative; transition: grid-template-columns .22s ease, gap .22s ease; }
@@ -112,12 +113,11 @@
 .nc-page :is(.nc-sidebar, .nl-sidebar, .nl-inspector-content, .nl-device-palette, .nl-port-list, .nl-settings-body, textarea)::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
 .nc-page :is(.nc-sidebar, .nl-sidebar, .nl-inspector-content, .nl-device-palette, .nl-port-list, .nl-settings-body, textarea)::-webkit-scrollbar-thumb:hover { background: var(--border-light); }
 @media (max-width: 1000px) {
-  .nc-workspace .nl-workspace { grid-template-columns: 155px minmax(0,1fr); }
-  .nc-workspace .nl-right-panel { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--border); }
+
   .nc-checkpoint fieldset { grid-template-columns: 1fr; }
 }
 @media (max-width: 700px) {
-  .nc-workspace .nl-workspace { grid-template-columns: minmax(0,1fr); }
+
   .nc-sidebar-toggle { top: 83px; width: 30px; height: 30px; left: 3px; }
   .nc-topbar { padding-left: 25px; }
   .nc-checkpoint { padding: 18px 14px; }

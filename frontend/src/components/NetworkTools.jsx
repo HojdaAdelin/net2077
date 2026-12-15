@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { deviceAddresses } from '../utils/networkCanvas';
 import { Play, CheckCircle2, CircleAlert, Radio, Globe, Search, Network } from 'lucide-react';
 import NetworkNatTranslations from './NetworkNatTranslations';
 import '../styles/NetworkNat.css';
@@ -22,6 +23,10 @@ export default function NetworkTools({ topology, sourceId, sourceEditable = true
   const [result, setResult] = useState(null);
   const sources = topology.devices.filter(device => !isBridgeDevice(device.type));
   const source = sources.find(device => device.id === sourceId);
+  const destinations = useMemo(() => topology.devices
+    .filter(device => device.id !== sourceId)
+    .flatMap(device => deviceAddresses(device).map(item => ({ ...item, name: device.name })))
+    .filter(item => mode !== 'http' || !item.address.includes(':')), [topology.devices, sourceId, mode]);
   useEffect(() => {
     setPort('eth0');
   }, [sourceId]);
@@ -45,6 +50,11 @@ export default function NetworkTools({ topology, sourceId, sourceEditable = true
         <label className="nl-config-field"><span>Source device</span><select value={source?.id || ''} onChange={event => { onSourceChange(event.target.value); reset(); setPort('eth0'); }} required><option value="">Choose a device</option>{sources.map(device => <option value={device.id} key={device.id}>{device.name}</option>)}</select></label>
         {mode === 'dhcp' ? <label className="nl-config-field"><span>Client interface</span><select value={port} onChange={event => { setPort(event.target.value); reset(); }}>{Object.keys(source?.config.interfaces || { eth0: {} }).map(name => <option key={name}>{name}</option>)}</select></label> : <label className="nl-config-field"><span>{mode === 'dns' ? 'Hostname' : mode === 'http' ? 'Address / URL' : mode === 'traffic' ? 'Destination IPv4 / IPv6' : 'Destination IP / hostname'}</span><input required value={target} onChange={event => { setTarget(event.target.value); reset(); }} placeholder={mode === 'dns' ? 'site.local' : mode === 'http' ? 'http://site.local' : '192.168.1.10'} /></label>}
         {mode === 'traffic' && <div className="nl-config-grid"><label className="nl-config-field"><span>Protocol</span><select value={transport} onChange={e => { setTransport(e.target.value); reset(); }}><option value="tcp">TCP</option><option value="udp">UDP</option></select></label><label className="nl-config-field"><span>Destination port</span><input required type="number" min="0" max="65535" value={destinationPort} onChange={e => { setDestinationPort(Number(e.target.value)); reset(); }} /></label></div>}
+        {['ping', 'traffic', 'http'].includes(mode) && destinations.length > 0 && <select className="nl-destinations"
+          aria-label="Fill destination from device" value="" onChange={event => { setTarget(event.target.value); reset(); }}>
+          <option value="" disabled>Use a device address…</option>
+          {destinations.map(({ name, port, address }, index) => <option key={index} value={address}>{name} · {port} · {address}</option>)}
+        </select>}
         <button type="submit" className="nl-primary-button" disabled={!source || mode === 'dhcp' && (isRoutingDevice(source.type) || !sourceEditable)}><Play size={13} />Run {TOOLS.find(item => item.id === mode).label} simulation</button>
       </form>
       <NetworkNatTranslations result={activeResult} />

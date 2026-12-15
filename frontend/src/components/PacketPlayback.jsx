@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Play, Pause, SkipForward, RotateCcw } from 'lucide-react';
-import { cablePath, portPosition } from '../utils/networkTopology';
+import { portPosition } from '../utils/networkTopology';
+import { cableRoute } from '../utils/networkCanvas';
 
 export function usePacketPlayback() {
   const [session, setSession] = useState(null);
@@ -75,7 +76,7 @@ function signalPath(topology, event) {
   }
   const start = portPosition(from, event.from.portId);
   const end = portPosition(to, event.to.portId);
-  if (event.linkId) return cablePath(start, end);
+  if (event.linkId) return cableRoute(from, to, event.from.portId, event.to.portId).d;
   return `M ${start.x} ${start.y} Q ${(start.x + end.x) / 2} ${Math.min(start.y, end.y) - 100} ${end.x} ${end.y}`;
 }
 

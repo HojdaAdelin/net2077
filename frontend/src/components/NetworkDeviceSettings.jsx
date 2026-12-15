@@ -137,7 +137,7 @@ export default function NetworkDeviceSettings({ device, topology, onApply, onClo
             </div></>}
           </>}
         </div>
-        <div ref={footerRef} className="nl-settings-footer"><span>{lessonGuide ? "Example only ? your sandbox stays unchanged." : "Changes apply to this session only."}</span>{!lessonGuide && <button type="button" className="nl-secondary-button" onClick={onClose}>Cancel</button>}<button type="submit" className="nl-primary-button">{lessonGuide ? "Back to sandbox" : "Apply configuration"}</button></div>
+        <div ref={footerRef} className="nl-settings-footer"><span>{lessonGuide ? "This example leaves your sandbox unchanged." : "Apply to update this device on the canvas."}</span>{!lessonGuide && <button type="button" className="nl-secondary-button" onClick={onClose}>Cancel</button>}<button type="submit" className="nl-primary-button">{lessonGuide ? "Back to sandbox" : "Apply configuration"}</button></div>
       </form>
       {lessonGuide && walkthroughOpen && <NetworkWorkspaceGuide lesson={lessonGuide.lesson} customSteps={[
         ...lessonGuide.steps.map((step, index) => ({ ...step, ref: bodyRef, icon: Settings2, label: `CONFIGURATION ${index + 1}` })),

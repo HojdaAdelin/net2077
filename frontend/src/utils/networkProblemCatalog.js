@@ -4,12 +4,14 @@ export function filterNetworkProblems(problems, { search = '', status = 'all', d
   const query = search.trim().toLowerCase();
   const filtered = problems.filter(problem =>
     (status !== 'solved' || problem.solved) && (status !== 'unsolved' || !problem.solved) &&
+    (status !== 'started' || (!problem.solved && problem.lastOpenedAt)) &&
     (difficulty === 'all' || problem.difficulty === difficulty) &&
     (topic === 'all' || (problem.tags || []).includes(topic)) &&
     `${problem.title} ${problem.summary || ''} ${(problem.tags || []).join(' ')}`.toLowerCase().includes(query)
   );
   if (sort === 'difficulty') filtered.sort((a, b) => (difficultyOrder[a.difficulty] ?? 3) - (difficultyOrder[b.difficulty] ?? 3));
   if (sort === 'xp') filtered.sort((a, b) => b.xp - a.xp);
+  if (sort === 'recent') filtered.sort((a, b) => (b.lastOpenedAt || '').localeCompare(a.lastOpenedAt || ''));
   return filtered;
 }
 

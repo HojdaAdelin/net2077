@@ -35,10 +35,31 @@ async function persist(req, problem, topology) {
 export const listNetworkProblems = handle(async (req, res) => {
   const user = await User.findById(req.userId).select('role solvedNetworkProblems');
   if (!user) fail('User not found.', 404);
-  const problems = await NetworkProblem.find(user.role === 'root' ? {} : { published: true }).sort({ order: 1, createdAt: 1, _id: 1 })
-    .select('title slug summary difficulty xp tags published order revision objectives.id').lean();
+  const [problems, attempts] = await Promise.all([
+    NetworkProblem.find(user.role === 'root' ? {} : { published: true }).sort({ order: 1, createdAt: 1, _id: 1 })
+      .select('title slug summary difficulty xp tags published order revision objectives.id').lean(),
+    NetworkLabProgress.find({ userId: req.userId }).select('problemId revision updatedAt').lean(),
+  ]);
+  const recent = new Map(attempts.map(attempt => [String(attempt.problemId), attempt]));
   const solved = new Set(user.solvedNetworkProblems.map(String));
-  res.json({ problems: problems.map(({ objectives, ...problem }) => ({ ...problem, objectiveCount: objectives.length, solved: solved.has(String(problem._id)) })) });
+  res.json({ problems: problems.map(({ objectives, ...problem }) => {
+    const key = String(problem._id), attempt = recent.get(key);
+    return { ...problem, objectiveCount: objectives.length, solved: solved.has(key),
+      lastOpenedAt: attempt?.revision === problem.revision ? attempt?.updatedAt : null };
+  }) });
+});
+
+// Browsing a starting topology must never create, reset or touch an attempt.
+export const previewNetworkProblem = handle(async (req, res) => {
+  const { problem } = await availableProblem(req);
+  res.json({
+    objectives: problem.objectives.map(({ id, label }) => ({ id, label })),
+    permissions: problem.permissions,
+    topology: {
+      devices: problem.topology.devices.map(({ id, name, type, x, y }) => ({ id, name, type, x, y })),
+      cables: problem.topology.cables,
+    },
+  });
 });
 export const getNetworkLabDashboard = handle(async (req, res) => {
   const user = await User.findById(req.userId).select('networkLabStats.solved networkLabDaily networkLabDailyPoints').lean();
