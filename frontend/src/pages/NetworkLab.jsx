@@ -1,15 +1,16 @@
 import { getStpState, stpPortKey } from '../../../backend/network/networkStp';
 import '../styles/NetworkStp.css';
 import { useCallback, useContext, useEffect, useId, useMemo, useReducer, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { MousePointer2, Cable, Plus, Workflow, ArrowUpRight, Settings2, FlaskConical, CircleHelp, Undo2, Redo2, TableProperties } from 'lucide-react';
-import { Activity, Network, Maximize2, Minimize2, ListChecks, Search, ArrowDownUp, PanelLeft, PanelRight, LockKeyhole } from 'lucide-react';
+import { Activity, Network, Maximize2, Minimize2, ListChecks, Search, ArrowDownUp, ChevronLeft, ChevronRight, LockKeyhole } from 'lucide-react';
 import { AuthContext } from '../context/AuthContext';
 import NetworkDeviceArtwork from '../components/NetworkDeviceArtwork';
 import NetworkDeviceSettings from '../components/NetworkDeviceSettings';
 import NetworkTools from '../components/NetworkTools';
 import NetworkInspector from '../components/NetworkInspector';
 import NetworkAddressTable from '../components/NetworkAddressTable';
+import NetworkProblemPicker from '../components/NetworkProblemPicker';
 import NetworkWorkspaceGuide from '../components/NetworkWorkspaceGuide';
 import NetworkTopologyFiles from '../components/NetworkTopologyFiles';
 import { createNatExample } from '../../../backend/network/networkNatExample';
@@ -25,10 +26,17 @@ import NetworkCanvasControls from '../components/NetworkCanvasControls';
 import '../styles/NetworkLab.css';
 
 const DEVICE_GROUPS = [
-  { label: 'End devices', types: ['pc', 'laptop'] },
-  { label: 'Network devices', types: ['switch', 'router', 'l3switch', 'ap', 'firewall', 'cloud', 'wlc', 'soho', 'hub'] },
+  { label: 'End devices', types: ['pc', 'laptop', 'smartphone', 'printer'] },
+  { label: 'Network devices', types: ['switch', 'router', 'l3switch', 'ap', 'wifiBridge', 'firewall', 'cloud', 'wlc', 'soho', 'hub'] },
   { label: 'Services', types: ['server'] },
 ];
+
+function PanelHandle({ side, panelId, name, hidden, onToggle }) {
+  const Arrow = (side === 'left') !== hidden ? ChevronLeft : ChevronRight;
+  const label = `${hidden ? 'Expand' : 'Collapse'} ${name}`;
+  return <button type="button" className={`nl-panel-handle nl-panel-${side}`} aria-label={label} title={label}
+    aria-controls={panelId} aria-expanded={!hidden} onClick={onToggle}><Arrow size={17} strokeWidth={2.25} /></button>;
+}
 
 export function NetworkWorkspace({ initialTopology, problem, onTopologyChange, embedded = false, courseLesson, guideRequest = 0, onGuideComplete, demo = false, objectives, checkButton, result, error, busy = false }) {
   const [history, updateHistory] = useReducer(networkHistoryReducer, initialTopology,
@@ -85,6 +93,7 @@ export function NetworkWorkspace({ initialTopology, problem, onTopologyChange, e
   const [settingsDeviceId, setSettingsDeviceId] = useState(null);
   const [addressTableOpen, setAddressTableOpen] = useState(false);
   const [filesOpen, setFilesOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [lessonGuide, setLessonGuide] = useState(false);
   const [configurationGuide, setConfigurationGuide] = useState(null);
@@ -104,7 +113,7 @@ export function NetworkWorkspace({ initialTopology, problem, onTopologyChange, e
   const [labels, setLabels] = useState(true);
   const setInspectorTab = useCallback(tab => {
     selectInspector(tab);
-    setInspectorHidden(false);
+    if (tab === 'simulation') setInspectorHidden(false);
     setMobileSide('right');
   }, []);
   const showLeft = tab => {
@@ -118,6 +127,11 @@ export function NetworkWorkspace({ initialTopology, problem, onTopologyChange, e
   useEffect(() => { currentDevices.current = topology.devices; }, [topology.devices]);
   const svgRef = useRef(null);
   const stageRef = useRef(null);
+  const widthBeforeToggle = useRef(null);
+  const togglePanel = setHidden => {
+    widthBeforeToggle.current = size.width;
+    setHidden(hidden => !hidden);
+  };
   const workspaceRef = useRef(null);
   const briefRef = useRef(null);
   const [fullscreen, setFullscreen] = useState(false);
@@ -229,7 +243,10 @@ export function NetworkWorkspace({ initialTopology, problem, onTopologyChange, e
       const { width, height } = entry.contentRect;
       if (width <= 0 || height <= 0) return;
       setSize({ width, height });
-      setView(fitTopology(currentDevices.current, width, height));
+      const previousWidth = widthBeforeToggle.current;
+      widthBeforeToggle.current = null;
+      if (previousWidth === null) setView(fitTopology(currentDevices.current, width, height));
+      else setView(view => ({ ...view, x: view.x + (previousWidth - width) / (2 * view.zoom) }));
     });
     observer.observe(stage);
     return () => observer.disconnect();
@@ -271,8 +288,16 @@ export function NetworkWorkspace({ initialTopology, problem, onTopologyChange, e
     let x = (point?.x ?? view.x + size.width / view.zoom / 2) - 80;
     let y = (point?.y ?? view.y + size.height / view.zoom / 2) - 65;
     const center = { x, y };
+    const adjacent = [[-220, 0], [220, 0], [0, -190], [0, 190]];
     let attempt = 0;
     while (topology.devices.some(device => Math.abs(device.x - x) < 190 && Math.abs(device.y - y) < 180)) {
+      // Fill the row around the first device before looking farther away.
+      if (attempt < adjacent.length) {
+        const [dx, dy] = adjacent[attempt++];
+        x = center.x + dx;
+        y = center.y + dy;
+        continue;
+      }
       attempt++;
       const angle = attempt * 2.4;
       const distance = 190 * Math.sqrt(attempt);
@@ -285,8 +310,9 @@ export function NetworkWorkspace({ initialTopology, problem, onTopologyChange, e
     setInspectorTab('device');
     setSource(null);
     setTool('select');
-    if (x < view.x || x + 160 > view.x + size.width / view.zoom || y < view.y || y + 155 > view.y + size.height / view.zoom) {
-      setView(previous => ({ ...previous, x: x + 80 - size.width / previous.zoom / 2, y: y + 65 - size.height / previous.zoom / 2 }));
+    if (x < view.x || x + 160 > view.x + size.width / view.zoom || y - 15 < view.y || y + 155 > view.y + size.height / view.zoom) {
+      if (point) setView(previous => ({ ...previous, x: x + 80 - size.width / previous.zoom / 2, y: y + 65 - size.height / previous.zoom / 2 }));
+      else setView(fitTopology([...topology.devices, { x, y }], size.width, size.height, view.zoom));
     }
     setMessage(`${DEVICE_TYPES[type].label} added. Drag it to place it on the canvas.`);
   };
@@ -375,7 +401,7 @@ export function NetworkWorkspace({ initialTopology, problem, onTopologyChange, e
   };
 
   const keyDown = event => {
-    if (busy || filesOpen || settingsDeviceId || addressTableOpen || guideOpen || configurationGuide || event.defaultPrevented) return;
+    if (busy || filesOpen || pickerOpen || settingsDeviceId || addressTableOpen || guideOpen || configurationGuide || event.defaultPrevented) return;
     if (event.target.closest('input, textarea, select, [contenteditable="true"]')) return;
     if ((event.ctrlKey || event.metaKey) && !event.altKey) {
       const key = event.key.toLowerCase();
@@ -420,7 +446,6 @@ export function NetworkWorkspace({ initialTopology, problem, onTopologyChange, e
       <div className={`nl-workspace${problem ? ' is-problem' : ''}${libraryHidden && !guideOpen ? ' hide-library' : ''}${inspectorHidden && !guideOpen ? ' hide-inspector' : ''} mobile-${mobileSide}`} inert={busy ? '' : undefined} aria-busy={busy}>
         <div ref={toolbarRef} className="nl-toolbar">
           <div className="nl-tools" role="group" aria-label="Canvas tools">
-            <button type="button" className="nl-panel-toggle" aria-label="Device library and lab brief" title="Toggle left panel" aria-expanded={!libraryHidden} onClick={() => setLibraryHidden(value => !value)}><PanelLeft size={17} /></button>
             <button type="button" title="Select (V)" aria-label="Select" aria-pressed={tool === 'select'} onClick={() => chooseTool('select')}><MousePointer2 size={16} /><span>Select</span></button>
             <button type="button" title={cablesEditable ? 'Cable (C)' : 'Connections are preset'} aria-label="Cable" disabled={!cablesEditable} aria-pressed={tool === 'cable'} onClick={() => chooseTool('cable')}>{cablesEditable ? <Cable size={17} /> : <LockKeyhole size={15} />}<span>Cable</span></button>
             <button type="button" title="Arrange connected devices" aria-label="Auto arrange" disabled={topology.devices.length < 2 || isDragging} onClick={arrange}><Workflow size={16} /><span>Arrange</span></button>
@@ -430,12 +455,12 @@ export function NetworkWorkspace({ initialTopology, problem, onTopologyChange, e
             </div>
           </div>
           <div className="nl-tools" role="group" aria-label="Network tools">
+            {!embedded && <button type="button" className="nl-choose-problem" title="Choose a problem" aria-label="Choose a problem" aria-haspopup="dialog" disabled={isDragging} onClick={() => setPickerOpen(true)}><ListChecks size={17} /><span>Problems</span></button>}
             <button type="button" title="Run simulation" aria-label="Simulate" aria-pressed={!inspectorHidden && inspectorTab === 'simulation'} onClick={() => setInspectorTab('simulation')}><FlaskConical size={16} /><span>Simulate</span></button>
             <button type="button" aria-haspopup="dialog" title="Address table" aria-label="Address table" onClick={() => setAddressTableOpen(true)}><TableProperties size={16} /><span>Address table</span></button>
             <button type="button" aria-haspopup="dialog" title="Import / Export" aria-label="Import / Export" disabled={isDragging} onClick={() => setFilesOpen(true)}><ArrowDownUp size={16} /><span>Files</span></button>
             <button type="button" aria-label="Quick Guide" title="Quick Guide" aria-haspopup="dialog" onClick={openGuide}><CircleHelp size={17} /></button>
             <button type="button" aria-label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'} title={fullscreen ? 'Exit fullscreen' : 'Fullscreen'} aria-pressed={fullscreen} onClick={toggleFullscreen}>{fullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}</button>
-            <button type="button" className="nl-panel-toggle" aria-label="Network inspector" title="Toggle inspector" aria-expanded={!inspectorHidden} onClick={() => setInspectorHidden(value => !value)}><PanelRight size={17} /></button>
             {fullscreen && checkButton && <div className="nl-fullscreen-check">{checkButton}</div>}
           </div>
         </div>
@@ -445,7 +470,7 @@ export function NetworkWorkspace({ initialTopology, problem, onTopologyChange, e
           <button type="button" aria-pressed={mobileSide === 'right' && inspectorTab === 'device'} onClick={() => setInspectorTab('device')}>Inspector</button>
           <button type="button" aria-pressed={mobileSide === 'right' && inspectorTab === 'simulation'} onClick={() => setInspectorTab('simulation')}>Simulation</button>
         </div>
-        <aside className="nl-sidebar" aria-label="Workspace resources">
+        <aside id={`${gridId}-library`} className="nl-sidebar" aria-label="Workspace resources">
           {problem && <div className="nl-side-tabs" role="group" aria-label="Lab resources">
             <button type="button" aria-pressed={leftTab === 'brief'} onClick={() => showLeft('brief')}><ListChecks size={16} />Lab brief</button>
             <button type="button" aria-pressed={leftTab === 'library'} onClick={() => showLeft('library')}><Network size={15} />Devices</button>
@@ -475,7 +500,7 @@ export function NetworkWorkspace({ initialTopology, problem, onTopologyChange, e
                 onDragStart={event => { event.dataTransfer.setData('application/x-network-device', type); event.dataTransfer.effectAllowed = 'copy'; }}
                 onClick={() => addDevice(type)}>
                 <NetworkDeviceArtwork type={type} className="nl-palette-art" />
-                <span className="nl-palette-label"><strong>{config.label}</strong><small>{config.ports.length} {config.ports.length === 1 ? 'port' : 'ports'}{hasWireless(type) ? ' + Wi-Fi' : ''}</small></span>
+                <span className="nl-palette-label"><strong>{config.label}</strong><small>{config.ports.length ? `${config.ports.length} ${config.ports.length === 1 ? 'port' : 'ports'}${hasWireless(type) ? ' + Wi-Fi' : ''}` : 'Wi-Fi only'}</small></span>
               </button>;
             })}</div>
           </div>)}</div>}
@@ -536,6 +561,10 @@ export function NetworkWorkspace({ initialTopology, problem, onTopologyChange, e
                 onSelect={() => { setSelected({ kind: 'device', id: device.id }); setInspectorTab('device'); }} />)}
               <PacketMarker playback={playback} topology={topology} />
             </svg>
+            {!guideOpen && <>
+              <PanelHandle side="left" panelId={`${gridId}-library`} name={problem ? 'lab resources' : 'device library'} hidden={libraryHidden} onToggle={() => togglePanel(setLibraryHidden)} />
+              <PanelHandle side="right" panelId={`${gridId}-inspector`} name="inspector" hidden={inspectorHidden} onToggle={() => togglePanel(setInspectorHidden)} />
+            </>}
             {topology.devices.length > 0 && <NetworkCanvasControls topology={topology} wifiLinks={wifiLinks}
               view={view} size={size} onPan={setView} onZoom={zoomBy} onFit={fitView} labels={labels} onLabels={() => setLabels(value => !value)} />}
             {tool === 'cable' && <button className="nl-cancel-link" type="button" onClick={() => chooseTool('select')}>
@@ -544,7 +573,7 @@ export function NetworkWorkspace({ initialTopology, problem, onTopologyChange, e
             {!topology.devices.length && <div className="nl-empty-canvas">
               <div className="nl-empty-art" aria-hidden="true"><NetworkDeviceArtwork type="pc" /><i /><NetworkDeviceArtwork type="switch" /><i /><NetworkDeviceArtwork type="router" /></div>
               <h2>{devicesEditable ? 'Build a topology' : 'Empty topology'}</h2>
-              {devicesEditable && <><p>Choose devices from the library and connect their Ethernet ports.</p>
+              {devicesEditable && <><p>Add devices, connect Ethernet ports or configure Wi-Fi.</p>
                 <div className="nl-starters">
                   <button type="button" className="nl-first-device" onClick={() => addDevice('pc')}><Plus size={15} />Add a PC</button>
                   {!embedded && <Link to="/network-lab?example=nat-pat">Open NAT / PAT example <ArrowUpRight size={14} /></Link>}
@@ -556,7 +585,7 @@ export function NetworkWorkspace({ initialTopology, problem, onTopologyChange, e
             <span role="status">{playback.event ? `${playback.event.phase} \u00b7 ${playback.event.message}` : message}</span>
           </div>
         </section>
-        <aside ref={inspectorRef} className="nl-right-panel" aria-label="Network inspector">
+        <aside id={`${gridId}-inspector`} ref={inspectorRef} className="nl-right-panel" aria-label="Network inspector">
           <div className="nl-inspector-tabs" role="tablist" aria-label="Inspector views">{[['device', 'Device', Settings2], ['simulation', 'Simulation', FlaskConical]].map(([id, label, Icon]) => <button key={id} type="button" role="tab" id={`${gridId}-${id}-tab`} aria-selected={inspectorTab === id} aria-controls={`${gridId}-${id}-panel`} tabIndex={inspectorTab === id ? 0 : -1} onKeyDown={event => { if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) { event.preventDefault(); const next = event.key === 'Home' ? 'device' : event.key === 'End' ? 'simulation' : id === 'device' ? 'simulation' : 'device'; setInspectorTab(next); document.getElementById(`${gridId}-${next}-tab`)?.focus(); } }} onClick={() => setInspectorTab(id)}><Icon size={14} />{label}{id === 'simulation' && playback.playing && <span className="nl-tab-running" />}</button>)}</div>
           <div className="nl-inspector-content">
             <div role="tabpanel" id={`${gridId}-device-panel`} aria-labelledby={`${gridId}-device-tab`} hidden={inspectorTab !== 'device'}>
@@ -594,15 +623,25 @@ export function NetworkWorkspace({ initialTopology, problem, onTopologyChange, e
           requestAnimationFrame(() => guideButtonRef.current?.focus({ preventScroll: true }));
         }} />}
       {filesOpen && <NetworkTopologyFiles topology={topology} problem={problem} canImport={!courseLesson} onImport={importTopology} onClose={() => setFilesOpen(false)} />}
+      {pickerOpen && <NetworkProblemPicker onClose={() => setPickerOpen(false)} />}
       </div>
     </div>
   );
 }
 
+// Keep one in-memory snapshot for Back from a practice lab. Never persist Wi-Fi credentials to storage.
+let sandboxDraft;
+
 export default function NetworkLab() {
   const { user } = useContext(AuthContext);
+  const { key } = useLocation();
   const [params] = useSearchParams();
   const demo = params.get('example') === 'nat-pat';
-  const topology = useMemo(() => demo ? createNatExample() : undefined, [demo]);
-  return <NetworkWorkspace key={`${user?.id || 'guest'}-${demo ? 'nat' : 'empty'}`} initialTopology={topology} demo={demo} />;
+  const workspaceKey = `${user?.id || 'guest'}-${key}`;
+  const topology = useMemo(() => {
+    if (sandboxDraft?.key === workspaceKey) return sandboxDraft.topology;
+    return demo ? createNatExample() : undefined;
+  }, [demo, workspaceKey]);
+  const remember = useCallback(value => { sandboxDraft = { key: workspaceKey, topology: value }; }, [workspaceKey]);
+  return <NetworkWorkspace key={workspaceKey} initialTopology={topology} onTopologyChange={remember} demo={demo} />;
 }

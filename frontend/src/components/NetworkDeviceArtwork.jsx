@@ -2,7 +2,38 @@
 export default function NetworkDeviceArtwork({ type, ...props }) {
   return (
     <svg viewBox="0 0 160 112" fill="none" aria-hidden="true" {...props}>
-      {type === 'pc' ? <>
+      {type === 'smartphone' ? <>
+        <ellipse cx="80" cy="104" rx="33" ry="5" fill="#020c18" opacity=".22" />
+        <rect x="53" y="6" width="54" height="96" rx="11" fill="#30465b" stroke="#8ca7bc" strokeWidth="2" />
+        <rect x="57" y="10" width="46" height="88" rx="8" fill="#0c2531" />
+        <path d="M58 67 102 18V58L64 97H58Z" fill="#153d48" />
+        <rect x="70" y="13" width="20" height="5" rx="2.5" fill="#050e16" />
+        <path d="M64 46Q80 31 96 46M69 52Q80 41 91 52M75 58Q80 53 85 58" stroke="#67eed1" strokeWidth="4" strokeLinecap="round" />
+        <circle cx="80" cy="64" r="2.7" fill="#9affeb" />
+        <path d="M72 92H88" stroke="#bceee4" strokeWidth="2.6" strokeLinecap="round" />
+      </> : type === 'printer' ? <>
+        <ellipse cx="80" cy="101" rx="60" ry="6" fill="#020c18" opacity=".18" />
+        <path d="M42 43V7H103L118 22V43Z" fill="#e1eaf2" stroke="#849bb0" strokeWidth="2" />
+        <path d="M103 8V22H117" fill="#91a8ba" />
+        <path d="M53 20H90M53 27H98" stroke="#8296aa" strokeWidth="3" />
+        <path d="M17 49 34 32H126L143 49V86H17Z" fill="#8da0b3" stroke="#5d778e" strokeWidth="2" />
+        <rect x="17" y="47" width="126" height="42" rx="6" fill="#354a62" />
+        <rect x="29" y="62" width="102" height="21" rx="4" fill="#102331" />
+        <path d="M45 70H115L123 101H37Z" fill="#f3f6fb" stroke="#a9bace" strokeWidth="1.5" />
+        <path d="M53 80H90M50 88H109" stroke="#778ca3" strokeWidth="3.5" />
+        <circle cx="129" cy="55" r="3" fill="#70ffca" /><path d="M29 55H51" stroke="#fca5b5" strokeWidth="4" />
+      </> : type === 'wifiBridge' ? <>
+        <ellipse cx="80" cy="101" rx="63" ry="6" fill="#020c18" opacity=".2" />
+        <path d="M35 64V22M125 64V22" stroke="#647f9a" strokeWidth="7" strokeLinecap="round" />
+        <path d="M35 37V22M125 37V22" stroke="#a0bdd1" strokeWidth="7" strokeLinecap="round" />
+        <path d="M54 23Q80 1 106 23M62 31Q80 15 98 31M71 39Q80 31 89 39" stroke="#47c8ff" strokeWidth="4" strokeLinecap="round" />
+        <circle cx="80" cy="46" r="3" fill="#75deff" />
+        <path d="M15 74 34 56H126L145 74V95H15Z" fill="#45617a" stroke="#8aa7bb" strokeWidth="2" />
+        <rect x="15" y="73" width="130" height="24" rx="4" fill="#24394d" stroke="#80a1b8" />
+        <path d="M61 65H97L91 60M99 69H63L69 74" stroke="#88e3ff" strokeWidth="2.6" strokeLinejoin="round" />
+        <rect x="69" y="79" width="22" height="13" rx="2" fill="#081826" stroke="#adc4d4" />
+        <path d="M31 85h4m4 0h4m70 0h14" stroke="#6bffd4" strokeWidth="4" />
+      </> : type === 'pc' ? <>
         <ellipse cx="80" cy="105" rx="58" ry="5" fill="#000" opacity="0.15" />
         <path d="M61 79H82L85 96H57L61 79Z" fill="#57677b" />
         <path d="M53 96H90L96 101H47L53 96Z" fill="#8b9bb0" />

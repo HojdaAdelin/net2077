@@ -9,7 +9,7 @@ import NetworkStpSettings from './NetworkStpSettings';
 import NetworkNatSettings from './NetworkNatSettings';
 import NetworkVlanSettings from './NetworkVlanSettings';
 import { DEVICE_TYPES } from '../utils/networkTopology';
-import { isBridgeDevice, isRoutingDevice, hasWireless, validateDeviceSettings, normalizeAdvancedConfig, normalizeVlanSettings, isSwitchDevice, isSwitchport, allDeviceInterfaces, switchPort } from '../utils/networkConfig';
+import { isBridgeDevice, isRoutingDevice, hasWireless, supportsHTTP, validateDeviceSettings, normalizeAdvancedConfig, normalizeVlanSettings, isSwitchDevice, isSwitchport, allDeviceInterfaces, switchPort } from '../utils/networkConfig';
 
 function Field({ label, children, ...props }) {
   return <label className="nl-config-field" data-guide-field={label}><span>{label}</span>{children || <input {...props} />}</label>;
@@ -65,7 +65,7 @@ export default function NetworkDeviceSettings({ device, topology, onApply, onClo
           {routing && <button type="button" aria-pressed={tab === 'nat'} onClick={() => setTab('nat')}>NAT / PAT</button>}
           {hasWireless(device.type) && <button type="button" aria-pressed={tab === 'wifi'} onClick={() => setTab('wifi')}>Wi-Fi</button>}
           {device.type === 'wlc' && <button type="button" aria-pressed={tab === 'wlans'} onClick={() => setTab('wlans')}>WLAN profiles</button>}
-          {['server','soho'].includes(device.type) && <button type="button" aria-pressed={tab === 'services'} onClick={() => setTab('services')}>Services</button>}
+          {(supportsHTTP(device.type) || device.type === 'soho') && <button type="button" aria-pressed={tab === 'services'} onClick={() => setTab('services')}>Services</button>}
           {device.type === 'firewall' && <button type="button" aria-pressed={tab === 'policy'} onClick={() => setTab('policy')}>Traffic policy</button>}
         </div>
         <div ref={bodyRef} className="nl-settings-body">
@@ -77,6 +77,9 @@ export default function NetworkDeviceSettings({ device, topology, onApply, onClo
             {device.type === 'l3switch' && <p className="nl-config-help">Use Switching to choose access, trunk or routed ports. Use VLAN interfaces to configure inter-VLAN gateways.</p>}
             {device.type === 'soho' && <p className="nl-config-help">Connect the ISP to wan. The lan interface is the shared gateway for all four LAN ports and Wi-Fi clients.</p>}
             {device.type === 'hub' && <p className="nl-config-help">Incoming frames are repeated on every other enabled, connected port.</p>}
+            {device.type === 'wifiBridge' && <p className="nl-config-help">Connect a wired device to eth0, then join an access point in Wi-Fi. Both links share one broadcast domain.</p>}
+            {device.type === 'smartphone' && <p className="nl-config-help">Join a network in Wi-Fi. Use a static address below or run DHCP from Simulation on wlan0.</p>}
+            {device.type === 'printer' && <p className="nl-config-help">Connect eth0 and assign an address. From another host, use HTTP to read this printer’s status page.</p>}
             {device.type === 'cloud' && <p className="nl-config-help">The cloud represents an upstream router inside this lab. It does not connect to the real internet.</p>}
             <div className="nl-config-interfaces">{Object.entries(config.interfaces).map(([port, iface]) => <div className="nl-config-interface" key={port}>
               <div className="nl-config-interface-heading"><strong>{port === 'wlan0' ? 'wlan0 · Wi-Fi' : port}</strong><Toggle label="Enabled" checked={iface.enabled} onChange={value => editInterface(port, { enabled: value })} /></div>
@@ -116,7 +119,7 @@ export default function NetworkDeviceSettings({ device, topology, onApply, onClo
             </select></Field>}
             <Toggle label="Wi-Fi enabled" checked={config.wireless.enabled} onChange={value => setConfig({ ...config, wireless: { ...config.wireless, enabled: value } })} />
             {config.wireless.controller ? <p className="nl-config-help">SSID, password and client VLAN are supplied by the selected controller over the wired management LAN.</p> : <>
-            <p className="nl-config-help">{device.type === 'soho' ? 'Wireless clients join the same LAN as the wired LAN ports.' : device.type === 'ap' ? 'Laptops with the same SSID and password associate with this access point. Use eth0 to connect it to a switch.' : 'Enter an access point’s SSID and password. The nearest matching access point is chosen automatically. Configure wlan0 or request DHCP on it.'}</p>
+            <p className="nl-config-help">{device.type === 'soho' ? 'Wireless clients join the same LAN as the wired LAN ports.' : device.type === 'ap' ? 'Clients with the same SSID and password associate with this access point. Use eth0 to connect it to a switch.' : device.type === 'wifiBridge' ? 'Enter the access point’s SSID and password. The device connected to eth0 can then request DHCP over Wi-Fi.' : 'Enter an access point’s SSID and password. The nearest matching access point is chosen automatically. Configure wlan0 or request DHCP on it.'}</p>
             <Field label="SSID" maxLength={32} value={config.wireless.ssid} onChange={event => setConfig({ ...config, wireless: { ...config.wireless, ssid: event.target.value } })} />
             <Field label="Wi-Fi password (optional)" type="password" autoComplete="new-password" maxLength={63} value={config.wireless.password} onChange={event => setConfig({ ...config, wireless: { ...config.wireless, password: event.target.value } })} />
            </>}
@@ -126,15 +129,15 @@ export default function NetworkDeviceSettings({ device, topology, onApply, onClo
             {['icmp', 'icmpv6', 'dns', 'http'].map(protocol => <Toggle key={protocol} label={`Allow ${protocol === 'icmp' ? 'ICMP (ping)' : protocol.toUpperCase()}`} checked={config.firewall[protocol]} onChange={value => setConfig({ ...config, firewall: { ...config.firewall, [protocol]: value } })} />)}
           </>}
           {tab === 'services' && <>
-            <div className="nl-service-section" data-guide-service="dhcp"><Toggle label="DHCP server" checked={config.services.dhcp.enabled} onChange={enabled => editService('dhcp', { enabled })} />
+            {device.type !== 'printer' && <div className="nl-service-section" data-guide-service="dhcp"><Toggle label="DHCP server" checked={config.services.dhcp.enabled} onChange={enabled => editService('dhcp', { enabled })} />
               {config.services.dhcp.enabled && <><p className="nl-config-help">Configure a static server address in the pool subnet. Requests stay in the same LAN; DHCP relay is not supported.</p><div className="nl-config-grid">{[['start', 'Pool start'], ['end', 'Pool end'], ['mask', 'Subnet mask'], ['gateway', 'Default gateway'], ['dns', 'DNS server']].map(([key, label]) => <Field key={key} label={label} value={config.services.dhcp[key]} onChange={event => editService('dhcp', { [key]: event.target.value })} />)}</div></>}
-            </div>
-            {device.type === 'server' && <><div className="nl-service-section" data-guide-service="dns"><Toggle label="DNS server" checked={config.services.dns.enabled} onChange={enabled => editService('dns', { enabled })} />
+            </div>}
+            {device.type === 'server' && <div className="nl-service-section" data-guide-service="dns"><Toggle label="DNS server" checked={config.services.dns.enabled} onChange={enabled => editService('dns', { enabled })} />
               {config.services.dns.enabled && <><p className="nl-config-help">Add local A records. Clients must use this server’s IP address as their DNS server.</p>{config.services.dns.records.map((record, index) => <div className="nl-dns-row" key={index}><Field label="Hostname" placeholder="site.local" value={record.name} onChange={event => editService('dns', { records: config.services.dns.records.map((item, i) => i === index ? { ...item, name: event.target.value } : item) })} /><Field label="IPv4 address" placeholder="192.168.1.10" value={record.ip} onChange={event => editService('dns', { records: config.services.dns.records.map((item, i) => i === index ? { ...item, ip: event.target.value } : item) })} /><button type="button" className="nl-icon-button" aria-label={`Remove DNS record ${index + 1}`} onClick={() => editService('dns', { records: config.services.dns.records.filter((_, i) => i !== index) })}><Trash2 size={16} /></button></div>)}<button type="button" className="nl-secondary-button" onClick={() => editService('dns', { records: [...config.services.dns.records, { name: '', ip: '' }] })}><Plus size={14} />Add DNS record</button></>}
-            </div>
-            <div className="nl-service-section" data-guide-service="http"><Toggle label="HTTP server" checked={config.services.http.enabled} onChange={enabled => editService('http', { enabled })} />
+            </div>}
+            {supportsHTTP(device.type) && <div className="nl-service-section" data-guide-service="http"><Toggle label={device.type === 'printer' ? 'Printer status page (HTTP)' : 'HTTP server'} checked={config.services.http.enabled} onChange={enabled => editService('http', { enabled })} />
               {config.services.http.enabled && <><Field label="Page title" maxLength={120} value={config.services.http.title} onChange={event => editService('http', { title: event.target.value })} /><Field label="Page content"><textarea rows={4} maxLength={5000} value={config.services.http.body} onChange={event => editService('http', { body: event.target.value })} /></Field></>}
-            </div></>}
+            </div>}
           </>}
         </div>
         <div ref={footerRef} className="nl-settings-footer"><span>{lessonGuide ? "This example leaves your sandbox unchanged." : "Apply to update this device on the canvas."}</span>{!lessonGuide && <button type="button" className="nl-secondary-button" onClick={onClose}>Cancel</button>}<button type="submit" className="nl-primary-button">{lessonGuide ? "Back to sandbox" : "Apply configuration"}</button></div>

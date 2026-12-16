@@ -48,7 +48,7 @@ export default function NetworkInspector({ topology, wifiLinks, device, cable, r
   const connected = topology.cables.filter(item => item.from.deviceId === device.id || item.to.deviceId === device.id).length;
   return <div className="nl-device-inspector">
     <div className="nl-sidebar-heading"><h2>Selected device</h2><button type="button" className="nl-icon-button" aria-label="Deselect device" onClick={onDeselect}><X size={15} /></button></div>
-    <div className="nl-device-identity"><NetworkDeviceArtwork type={device.type} /><div><span>{definition.label}</span><h3>{device.name}</h3><small>{connected} / {definition.ports.length} ports connected</small></div></div>
+    <div className="nl-device-identity"><NetworkDeviceArtwork type={device.type} /><div><span>{definition.label}</span><h3>{device.name}</h3><small>{definition.ports.length ? `${connected} / ${definition.ports.length} ports connected` : 'Wi-Fi only'}</small></div></div>
     {readOnly ? <p className="nl-library-hint">Preset configuration · inspect only</p> : <button type="button" className="nl-configure-button" onClick={onConfigure}><Settings2 size={14} />Configure device</button>}
     {!isBridgeDevice(device.type) && <button type="button" className="nl-inspector-test" onClick={onSimulate}><FlaskConical size={14} />Test from this device<span>→</span></button>}
     <div className="nl-inspector-section-heading"><h4>Interfaces</h4><span>{Object.keys(allDeviceInterfaces(device)).length}</span></div>

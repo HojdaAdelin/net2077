@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeTopology } from './problemDefinition.js';
-import { requestDHCP, simulatePing, wirelessConnections } from './networkSimulation.js';
+import { requestDHCP, simulateHTTP, simulatePing, wirelessConnections } from './networkSimulation.js';
 
 const wire = (a, port, b, peer) => ({ from: { deviceId: a, portId: port }, to: { deviceId: b, portId: peer } });
 const host = (id, ip) => ({ id, type: 'pc', config: { interfaces: { eth0: { ip } } } });
@@ -38,6 +38,27 @@ test('SOHO shares wired and wireless LAN, serves DHCP locally and routes to WAN'
   topology.devices.find(d => d.id === 'outside').config.gateway = '203.0.113.1';
   assert.ok(simulatePing(topology,'mobile','203.0.113.2').ok);
   assert.deepEqual(normalizeTopology(topology).devices,topology.devices);
+});
+
+test('a smartphone reaches an Ethernet printer through a Wi-Fi bridge over DHCP and HTTP', () => {
+  const topology = normalizeTopology({ devices: [
+    { id: 'home', type: 'soho' },
+    { id: 'phone', type: 'smartphone', config: { wireless: { ssid: 'NET2077' } } },
+    { id: 'bridge', type: 'wifiBridge', config: { wireless: { ssid: 'NET2077' } } },
+    { id: 'office', type: 'printer' },
+  ], cables: [wire('bridge', 'eth0', 'office', 'eth0')] });
+  const [, phone, bridge, printer] = topology.devices;
+  for (const client of [phone, printer]) {
+    const lease = requestDHCP(topology, client.id);
+    assert.ok(lease.ok, lease.message);
+    client.config = lease.config;
+  }
+  const address = printer.config.interfaces.eth0.ip;
+  const response = simulateHTTP(normalizeTopology(topology), phone.id, address);
+  assert.ok(response.ok, response.message);
+  assert.equal(response.page.title, 'Printer status');
+  bridge.config.wireless.ssid = 'Offline';
+  assert.equal(simulatePing(topology, phone.id, address).ok, false);
 });
 
 test('a hub repeats a unicast frame onto the third connected port', () => {

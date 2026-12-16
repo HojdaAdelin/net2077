@@ -356,7 +356,7 @@
 .nl-toolbar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--border); }
 .nl-tools > button { padding: 7px 10px; font-size: 12px; font-weight: 520; min-height: 35px; border-radius: 6px; }
 .nl-tools > button:disabled, .nl-icon-button:disabled { cursor: default; opacity: .43; background: none; }
-.nl-panel-toggle[aria-expanded=true] { color: var(--text-primary); }
+.nl-tools > .nl-choose-problem { color: var(--nl-highlight); background: color-mix(in srgb, var(--nl-highlight) 8%, transparent); }
 .nl-history-tools { display: flex; gap: 3px; align-items: center; padding-left: 9px; margin-left: 6px; border-left: 1px solid var(--border); }
 .nl-history-tools button { width: 32px; height: 30px; }
 .nl-sidebar, .nl-right-panel { min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
@@ -475,7 +475,29 @@
 .nl-workspace .nl-tool-picker button { padding: 8px 4px; font-size: 11px; gap: 5px; }
 .nl-workspace .nl-interface-card p { font-size: 11px; color: var(--text-secondary); }
 .nl-workspace .nl-interface-card strong { font-size: 12px; }
-.nl-workspace .nl-panel-toggle { padding-inline: 7px; }
+.nl-panel-handle {
+  position: absolute;
+  z-index: 4;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 56px;
+  padding: 0;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  background: var(--bg-card);
+  box-shadow: 0 3px 8px #08161e12;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.nl-panel-left { left: 0; border-left: none; border-radius: 0 11px 11px 0; }
+.nl-panel-right { right: 0; border-right: none; border-radius: 11px 0 0 11px; }
+.nl-panel-handle[aria-expanded=false] { color: var(--nl-highlight); }
+.nl-panel-handle:hover, .nl-panel-handle:focus-visible { background: var(--nl-highlight); color: var(--nl-stage); }
+.nl-page .nl-panel-handle:focus-visible { outline-offset: -3px; outline-color: var(--nl-stage); }
+@media (pointer: coarse) { .nl-panel-handle { width: 32px; } }
 
 @container workspace (width > 900px) {
   .nl-workspace.hide-library .nl-sidebar, .nl-workspace.hide-inspector .nl-right-panel { display: none; }
@@ -491,7 +513,7 @@
 }
 @container workspace (max-width: 900px) {
   .nl-workspace, .nl-workspace-view:fullscreen .nl-workspace { display: flex; flex-direction: column; height: auto; }
-  .nl-workspace .nl-panel-toggle, .nl-side-tabs, .nl-inspector-tabs, .nl-keyboard { display: none; }
+  .nl-panel-handle, .nl-side-tabs, .nl-inspector-tabs, .nl-keyboard { display: none; }
   .nl-workspace .nl-toolbar { order: -2; padding: 7px; }
   .nl-workspace .nl-editor { order: -1; }
   .nl-stage { flex: none; height: clamp(330px, 49dvh, 500px); }
@@ -523,6 +545,8 @@
   .nl-toolbar .nl-tools > button { flex: 1; }
   .nl-tools > button span { display: inline; font-size: 10px; }
   .nl-toolbar .nl-tools:last-child > button span, .nl-editor-heading h2 svg { display: none; }
+  .nl-toolbar .nl-tools:last-child > .nl-choose-problem { flex: 1.8; }
+  .nl-toolbar .nl-tools:last-child > .nl-choose-problem span { display: inline; }
   .nl-editor .nl-topology-count { gap: 4px; font-size: 10px; }
   .nl-editor .nl-editor-heading { gap: 4px; padding-inline: 7px; }
   .nl-editor .nl-editor-heading h2 { font-size: 11px; }

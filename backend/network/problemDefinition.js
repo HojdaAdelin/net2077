@@ -209,7 +209,8 @@ export function normalizeProblem(input) {
     } else if (goal.type === 'gateway') {
       device(goal.device); result.device = goal.device; result.value = address(goal.value);
     } else if (goal.type === 'dhcp') {
-      device(goal.device); result.device = goal.device; result.port = getPort(goal.device, goal.port ?? 'eth0');
+      const client = device(goal.device);
+      result.device = goal.device; result.port = getPort(goal.device, goal.port ?? (client.type === 'smartphone' ? 'wlan0' : 'eth0'));
     } else fail('Unsupported objective type.');
     return result;
   });

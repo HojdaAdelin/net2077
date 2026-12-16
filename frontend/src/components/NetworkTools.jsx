@@ -19,16 +19,18 @@ export default function NetworkTools({ topology, sourceId, sourceEditable = true
   const [target, setTarget] = useState('');
   const [transport, setTransport] = useState('tcp');
   const [destinationPort, setDestinationPort] = useState(80);
-  const [port, setPort] = useState('eth0');
+  const [selectedPort, setPort] = useState('');
   const [result, setResult] = useState(null);
   const sources = topology.devices.filter(device => !isBridgeDevice(device.type));
   const source = sources.find(device => device.id === sourceId);
+  const interfaces = Object.keys(source?.config.interfaces || {});
+  const port = interfaces.includes(selectedPort) ? selectedPort : interfaces[0] || '';
   const destinations = useMemo(() => topology.devices
     .filter(device => device.id !== sourceId)
     .flatMap(device => deviceAddresses(device).map(item => ({ ...item, name: device.name })))
     .filter(item => mode !== 'http' || !item.address.includes(':')), [topology.devices, sourceId, mode]);
   useEffect(() => {
-    setPort('eth0');
+    setPort('');
   }, [sourceId]);
   const reset = () => { setResult(null); onReset(); };
   const run = event => {
@@ -47,8 +49,8 @@ export default function NetworkTools({ topology, sourceId, sourceEditable = true
       <form className="nl-test-form" onSubmit={run}>
         <div className="nl-tool-picker" role="group" aria-label="Network tool">{TOOLS.map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-pressed={mode === id} onClick={() => { setMode(id); reset(); }}><Icon size={16} />{label}</button>)}</div>
         <p className="nl-tool-help">{TOOLS.find(item => item.id === mode).help}</p>
-        <label className="nl-config-field"><span>Source device</span><select value={source?.id || ''} onChange={event => { onSourceChange(event.target.value); reset(); setPort('eth0'); }} required><option value="">Choose a device</option>{sources.map(device => <option value={device.id} key={device.id}>{device.name}</option>)}</select></label>
-        {mode === 'dhcp' ? <label className="nl-config-field"><span>Client interface</span><select value={port} onChange={event => { setPort(event.target.value); reset(); }}>{Object.keys(source?.config.interfaces || { eth0: {} }).map(name => <option key={name}>{name}</option>)}</select></label> : <label className="nl-config-field"><span>{mode === 'dns' ? 'Hostname' : mode === 'http' ? 'Address / URL' : mode === 'traffic' ? 'Destination IPv4 / IPv6' : 'Destination IP / hostname'}</span><input required value={target} onChange={event => { setTarget(event.target.value); reset(); }} placeholder={mode === 'dns' ? 'site.local' : mode === 'http' ? 'http://site.local' : '192.168.1.10'} /></label>}
+        <label className="nl-config-field"><span>Source device</span><select value={source?.id || ''} onChange={event => { onSourceChange(event.target.value); reset(); }} required><option value="">Choose a device</option>{sources.map(device => <option value={device.id} key={device.id}>{device.name}</option>)}</select></label>
+        {mode === 'dhcp' ? <label className="nl-config-field"><span>Client interface</span><select value={port} onChange={event => { setPort(event.target.value); reset(); }}>{interfaces.map(name => <option key={name}>{name}</option>)}</select></label> : <label className="nl-config-field"><span>{mode === 'dns' ? 'Hostname' : mode === 'http' ? 'Address / URL' : mode === 'traffic' ? 'Destination IPv4 / IPv6' : 'Destination IP / hostname'}</span><input required value={target} onChange={event => { setTarget(event.target.value); reset(); }} placeholder={mode === 'dns' ? 'site.local' : mode === 'http' ? 'http://site.local' : '192.168.1.10'} /></label>}
         {mode === 'traffic' && <div className="nl-config-grid"><label className="nl-config-field"><span>Protocol</span><select value={transport} onChange={e => { setTransport(e.target.value); reset(); }}><option value="tcp">TCP</option><option value="udp">UDP</option></select></label><label className="nl-config-field"><span>Destination port</span><input required type="number" min="0" max="65535" value={destinationPort} onChange={e => { setDestinationPort(Number(e.target.value)); reset(); }} /></label></div>}
         {['ping', 'traffic', 'http'].includes(mode) && destinations.length > 0 && <select className="nl-destinations"
           aria-label="Fill destination from device" value="" onChange={event => { setTarget(event.target.value); reset(); }}>
@@ -58,9 +60,9 @@ export default function NetworkTools({ topology, sourceId, sourceEditable = true
         <button type="submit" className="nl-primary-button" disabled={!source || mode === 'dhcp' && (isRoutingDevice(source.type) || !sourceEditable)}><Play size={13} />Run {TOOLS.find(item => item.id === mode).label} simulation</button>
       </form>
       <NetworkNatTranslations result={activeResult} />
-      {mode === 'dhcp' && source && isRoutingDevice(source.type) && <p className="nl-config-help">Use a PC, laptop, or server as a DHCP client.</p>}
+      {mode === 'dhcp' && source && isRoutingDevice(source.type) && <p className="nl-config-help">Select an end device as the DHCP client.</p>}
       {mode === 'dhcp' && source && !sourceEditable && <p className="nl-config-help">This device has a preset configuration. Choose an editable client.</p>}
-      {!sources.length && <p className="nl-tool-empty">Add a PC, laptop, server or router to start a simulation.</p>}
+      {!sources.length && <p className="nl-tool-empty">Add an end device or router to start a simulation.</p>}
       {result && result === activeResult && <details className={`nl-test-result ${result.ok ? 'success' : 'failure'}`}><summary>{result.ok ? <CheckCircle2 size={15} /> : <CircleAlert size={15} />}Result &amp; full trace</summary><strong>{result.message}</strong>{result.steps.length > 0 && <ol>{result.steps.map((step, index) => <li key={index}>{step}</li>)}</ol>}{result.page && <div className="nl-http-page"><span>HTTP response · text preview</span><h3>{result.page.title}</h3><p>{result.page.body}</p></div>}</details>}
     </div>
   );

@@ -58,7 +58,8 @@ export function vlanLayer2Domain(topology, origin, wireless = [], stp = getStpSt
             settings.mode === 'trunk' && settings.nativeVlan !== vlan.id ? vlan.id : null, port, true);
         }
       } else {
-        addChannel(device, port, 1, null, port, device.type === 'ap' || device.type === 'soho' && port !== 'wan');
+        const bridge = device.type === 'ap' || device.type === 'wifiBridge' || (device.type === 'soho' && port !== 'wan');
+        addChannel(device, port, 1, null, port, bridge);
       }
     }
     for (const iface of device.config.subinterfaces || []) {

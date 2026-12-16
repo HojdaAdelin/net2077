@@ -1,97 +1,112 @@
-﻿import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowRight, Monitor, Router, Server, Send, Terminal } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowUpRight, CircleCheck, CircleX } from 'lucide-react';
 import { simulatePing } from '../utils/networkSimulation';
 import { demoNetwork, formatDemoPermissions } from '../utils/featureDemoLogic';
+import { PacketRoute, PinCircuit } from './FeatureArtwork';
 import './FeatureDemos.css';
 
+const BITS = [[4, 'r', 'Read'], [2, 'w', 'Write'], [1, 'x', 'Execute']];
+
 function LinuxDemo() {
-  const [{ permissions, run }, setCommand] = useState({ permissions: [7, 5, 0], run: 0 });
-  const { octal, symbolic } = formatDemoPermissions(permissions);
-  const toggle = (index, bit) => setCommand(previous => ({
-    permissions: previous.permissions.map((value, i) => i === index ? value ^ bit : value),
-    run: previous.run + 1,
-  }));
-  return <div className="fd-demo fd-linux">
-    <h3 className="fd-heading">Who gets access?</h3>
-    <div className="fd-terminal">
-      <div className="fd-terminal-path"><Terminal size={14} aria-hidden="true" />student@net2077:~</div>
-      <div key={run} className={run ? 'fd-terminal-run is-typing' : 'fd-terminal-run'}>
-        <div className="fd-terminal-line"><span aria-hidden="true">$</span><code className="fd-command">chmod <b>{octal}</b> project/</code></div>
-        <div className="fd-terminal-result">
-          <div className="fd-terminal-line fd-terminal-list-command"><span aria-hidden="true">$</span><code>ls -ld project/</code></div>
-          <div className="fd-ls"><code>d{symbolic}</code><span>project/</span></div>
+  const [values, setValues] = useState([7, 5, 0]);
+  const { octal, symbolic } = formatDemoPermissions(values);
+  function toggle(index, bit) {
+    setValues(previous => previous.map((value, i) => i === index ? value ^ bit : value));
+  }
+  return <div className="fd-computer">
+    <div className="fd-monitor" data-enter="1">
+      <div className="fd-glass">
+        <div className="fd-shell" data-enter="3">
+          <span>student@linux <b>~</b></span>
+          <code className="fd-chmod">$ chmod <strong key={octal}>{octal}</strong> project/</code>
+          <code>$ ls -ld project/</code>
+          <code className="fd-mode" aria-live="polite" aria-atomic="true">d{symbolic} <b>project/</b></code>
+          <code aria-hidden="true">$ <i /></code>
         </div>
       </div>
+      <div className="fd-chin" aria-hidden="true"><i /><i /><i /></div>
     </div>
-    <span className="fd-sr-only" role="status">{run > 0 && `Applied chmod ${octal} to project. Permissions: d${symbolic}.`}</span>
-    <div className="fd-permissions">{['Owner', 'Group', 'Others'].map((label, index) => <div className="fd-permission-group" key={label}><span>{label}</span><div role="group" aria-label={`${label} permissions`}>{[[4, 'r', 'read'], [2, 'w', 'write'], [1, 'x', 'execute']].map(([bit, letter, name]) => <button type="button" key={bit} aria-label={`${label}: ${name}`} aria-pressed={Boolean(permissions[index] & bit)} onClick={() => toggle(index, bit)}>{letter}</button>)}</div><small>{permissions[index]}</small></div>)}</div>
-    <div className="fd-footnote"><span>Toggle a permission to run chmod.</span><Link className="fd-cta" to="/terminal">Try terminal problems<ArrowRight size={15} /></Link></div>
+    <div className="fd-keyboard" data-enter="4">
+      {['Owner', 'Group', 'Others'].map((role, index) => <div key={role} className="fd-keyset"
+        data-enter={4 + index} role="group" aria-label={role + ' permissions'}>
+        <span>{role}<b>{values[index]}</b></span>
+        {BITS.map(([bit, letter, name]) => <button key={bit} type="button" className="fd-key"
+          title={`${role} · ${name} (${bit})`} aria-label={`${role}: ${name.toLowerCase()}`}
+          aria-pressed={Boolean(values[index] & bit)} onClick={() => toggle(index, bit)}>{letter}</button>)}
+      </div>)}
+    </div>
   </div>;
 }
 
+const SERVER = '192.168.20.80';
+const ROUTER = '192.168.10.1';
+const GATEWAYS = [ROUTER, '192.168.10.254'];
+
 function NetworkDemo() {
-  const [gateway, setGateway] = useState('192.168.10.254');
+  const [gateway, setGateway] = useState(ROUTER);
   const [ping, setPing] = useState(null);
   const timer = useRef(null);
   useEffect(() => () => clearTimeout(timer.current), []);
-  const pending = ping?.pending;
-  const result = pending ? null : ping?.result;
-  const send = () => {
-    if (pending) return;
-    const outcome = simulatePing(demoNetwork(gateway), 'client', '192.168.20.80');
-    const duration = outcome.ok ? 1100 : 600;
-    const motion = window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
-    setPing({ result: outcome, pending: motion, duration });
-    if (motion) timer.current = setTimeout(() => setPing(current => current && { ...current, pending: false }), duration);
-  };
-  const changeGateway = event => {
+  function send() {
+    if (ping?.pending) return;
+    const { ok } = simulatePing(demoNetwork(gateway), 'client', SERVER);
+    const duration = ok ? 1600 : 780;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setPing({ ok });
+      return;
+    }
+    setPing({ ok, pending: true, duration });
+    timer.current = setTimeout(() => setPing({ ok }), duration);
+  }
+  function choose(address) {
     clearTimeout(timer.current);
-    setGateway(event.target.value);
+    setGateway(address);
     setPing(null);
-  };
-  return <div className={`fd-demo fd-network${pending ? ' is-sending' : result ? result.ok ? ' is-connected' : ' is-blocked' : ''}`}>
-    <h3 className="fd-heading">Why no reply?</h3>
-    <div className="fd-network-diagram">
-      <div className="fd-network-track" aria-hidden="true">
-        {pending && <span className={`fd-packet${ping.result.ok ? '' : ' is-lost'}`} style={{ '--fd-packet-duration': `${ping.duration}ms` }} />}
+  }
+  return <div className="fd-route">
+    <PacketRoute ping={ping} server={SERVER} router={ROUTER} />
+    <div className="fd-route-controls" data-enter="5">
+      <div className="fd-gateways" role="group" aria-label="PC gateway">
+        {GATEWAYS.map(address => <button type="button" aria-pressed={address === gateway} key={address}
+          onClick={() => choose(address)}>{address}</button>)}
       </div>
-      <div className="fd-network-nodes"><div><span><Monitor size={25} /></span><strong>PC</strong><small>192.168.10.10</small></div><div><span><Router size={27} /></span><strong>Router</strong><small>192.168.10.1</small></div><div><span><Server size={25} /></span><strong>Server</strong><small>192.168.20.80</small></div></div>
+      <button type="button" className="fd-send" aria-disabled={ping?.pending || undefined} onClick={send}>
+        {ping?.pending ? 'Pinging' : 'Ping'} <ArrowUpRight size={17} />
+      </button>
     </div>
-    <div className="fd-gateway"><label htmlFor="feature-demo-gateway">PC gateway</label><select id="feature-demo-gateway" value={gateway} onChange={changeGateway}><option value="192.168.10.254">192.168.10.254</option><option value="192.168.10.1">192.168.10.1</option></select><button type="button" aria-disabled={pending || undefined} onClick={send}><Send size={13} />{pending ? 'Pinging…' : 'Ping'}</button></div>
-    <div className={`fd-ping-output${result ? result.ok ? ' is-success' : ' is-error' : ''}`} role="status"><span className="fd-output-prompt" aria-hidden="true">&gt;</span><code>{pending ? 'Sending ICMP echo request…' : result ? result.ok ? 'Reply from 192.168.20.80' : `No reply. Gateway ${gateway} is unreachable.` : 'ping 192.168.20.80'}</code></div>
-    <div className="fd-footnote"><span>Try Ping, then change the gateway.</span><Link className="fd-cta" to="/network-lab">Open Network Lab<ArrowRight size={15} /></Link></div>
+    <div className="fd-trace" data-enter="6" role="status">
+      {!ping ? `$ ping ${SERVER}` : ping.pending ? 'Sending ICMP echo request…' : ping.ok
+        ? <><CircleCheck size={16} /> Reply from {SERVER}</>
+        : <><CircleX size={16} /> Gateway {gateway} is unreachable</>}
+    </div>
   </div>;
 }
 
-const SIGNAL_PATH = 'M160 62H206L210 54L216 70L222 54L228 70L234 54L238 62H293';
+const MODES = ['LOW', 'HIGH', 'Blink'];
 
-function EmbeddedDemo() {
-  const [high, setHigh] = useState(false);
-  return <div className={`fd-demo fd-embedded${high ? ' is-high' : ''}`}>
-    <h3 className="fd-heading">Set the pin. Check the LED.</h3>
-    <div className="fd-circuit" role="img" aria-label={`Arduino Uno digital pin 13 is ${high ? 'HIGH; the LED is on' : 'LOW; the LED is off'}`}>
-      <svg viewBox="0 0 400 140" fill="none" aria-hidden="true">
-        <rect className="fd-board" x="20" y="18" width="140" height="105" rx="8" />
-        <rect className="fd-chip" x="63" y="44" width="44" height="37" rx="3" />
-        {[0, 1, 2, 3, 4].map(pin => <g key={pin}><path className="fd-chip-pin" d={`M55 ${49 + pin * 7}H63M107 ${49 + pin * 7}H115`} /><circle className="fd-board-pad" cx={35 + pin * 24} cy="28" r="2" /><circle className="fd-board-pad" cx={35 + pin * 24} cy="113" r="2" /></g>)}
-        <path className="fd-signal-wire" d={SIGNAL_PATH} />
-        <path className="fd-return-wire" d="M308 80V114H176V84H160" />
-        {high && <path className="fd-signal-pulse" d={SIGNAL_PATH} pathLength="1" />}
-        <circle className="fd-led-glow" cx="308" cy="65" r="28" /><circle className="fd-led" cx="308" cy="65" r="15" /><path className="fd-led-shine" d="M301 61C301 57 304 56 307 56" />
-        <text x="84" y="99" textAnchor="middle">UNO</text><text x="165" y="49">D13</text><text x="165" y="99">GND</text><text x="308" y="21" textAnchor="middle">{high ? 'LED ON' : 'LED OFF'}</text>
+function ArduinoDemo() {
+  const [mode, setMode] = useState('HIGH');
+  const blink = mode === 'Blink';
+  return <div className={`fd-uno fd-uno-${mode.toLowerCase()}`}>
+    <PinCircuit />
+    <div className="fd-pin-controls" data-enter="5">
+      <div className="fd-switch" role="group" aria-label="Pin 13 output" style={{ '--selected': MODES.indexOf(mode) }}>
+        {MODES.map(level => <button key={level} type="button" aria-pressed={mode === level} onClick={() => setMode(level)}>{level}</button>)}
+      </div>
+      <svg className="fd-wave" viewBox="0 0 180 38" fill="none" aria-hidden="true">
+        <path stroke="currentColor" opacity=".34" strokeDasharray="2 4" d="M0 5H180M0 33H180" />
+        <path stroke="currentColor" strokeWidth="2" strokeLinejoin="round" pathLength="1" key={mode}
+          d={blink ? 'M0 33H18V5H48V33H78V5H108V33H138V5H168V33H180' : mode === 'HIGH' ? 'M0 33H20V5H180' : 'M0 5H20V33H180'} />
       </svg>
     </div>
-    <div className="fd-pin-controls"><span>Pin output</span><div role="group" aria-label="Digital output level"><button type="button" aria-pressed={!high} onClick={() => setHigh(false)}>LOW <small>0</small></button><button type="button" aria-pressed={high} onClick={() => setHigh(true)}>HIGH <small>1</small></button></div></div>
-    <div className="fd-code"><code><span>pinMode</span>(LED_BUILTIN, OUTPUT);<br /><span>digitalWrite</span>(LED_BUILTIN, <b>{high ? 'HIGH' : 'LOW'}</b>);</code></div>
-    <span className="fd-sr-only" role="status">{high ? 'Pin 13 high. LED on.' : 'Pin 13 low. LED off.'}</span>
-    <div className="fd-footnote"><span>Switch to HIGH to send a signal.</span><Link className="fd-cta" to="/esp32">Explore ESP32 courses<ArrowRight size={15} /></Link></div>
+    <code className="fd-program" data-enter="6" role="status" aria-atomic="true">
+      {blink ? <>digitalWrite(13, <b>!digitalRead(13)</b>); delay(800);</> : <>digitalWrite(13, <b>{mode}</b>);</>}
+    </code>
   </div>;
 }
 
 export default function FeatureDemo({ kind }) {
   if (kind === 'linux') return <LinuxDemo />;
   if (kind === 'network') return <NetworkDemo />;
-  return <EmbeddedDemo />;
+  return <ArduinoDemo />;
 }
-

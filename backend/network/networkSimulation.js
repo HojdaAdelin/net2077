@@ -2,7 +2,7 @@ import { createNatSession, natInbound, natOutbound, natProxyAddress, mergeNatTra
 import { parseAddress, sameAddress, addressInNetwork, networkFor, parseNetwork } from './networkAddressing.js';
 import { interfaceAcl } from './networkAcl.js';
 import { buildOspfState } from './networkOspf.js';
-import { ipv4, formatIPv4, sameSubnet, maskPrefix, prefixMask, isBridgeDevice, isRoutingDevice, allDeviceInterfaces, interfaceEnabled, isSwitchport } from './networkConfig.js';
+import { ipv4, formatIPv4, sameSubnet, maskPrefix, prefixMask, isBridgeDevice, isRoutingDevice, isWirelessClient, supportsHTTP, allDeviceInterfaces, interfaceEnabled, isSwitchport } from './networkConfig.js';
 import { vlanLayer2Domain, sviOperational } from './networkLayer2.js';
 import { getStpState } from './networkStp.js';
 export { sviOperational } from './networkLayer2.js';
@@ -27,11 +27,11 @@ export function wirelessConnections(topology) {
     }
     for (const profile of profiles) radios.push({ ap, profile });
   }
-  for (const laptop of topology.devices.filter(d => d.type === 'laptop' && enabled(d, 'wlan0') && d.config.wireless.ssid)) {
-    const distance = ap => Math.hypot(ap.x - laptop.x, ap.y - laptop.y);
-    const match = radios.filter(({ profile }) => profile.ssid === laptop.config.wireless.ssid && profile.password === laptop.config.wireless.password)
+  for (const client of topology.devices.filter(d => isWirelessClient(d.type) && enabled(d, 'wlan0') && d.config.wireless.ssid)) {
+    const distance = ap => Math.hypot(ap.x - client.x, ap.y - client.y);
+    const match = radios.filter(({ profile }) => profile.ssid === client.config.wireless.ssid && profile.password === client.config.wireless.password)
       .sort((a,b) => distance(a.ap) - distance(b.ap))[0];
-    if (match) links.push({ id: 'wifi-' + laptop.id, from: { deviceId: laptop.id, portId: 'wlan0' },
+    if (match) links.push({ id: 'wifi-' + client.id, from: { deviceId: client.id, portId: 'wlan0' },
       to: { deviceId: match.ap.id, portId: 'wlan0' }, ...(match.profile.vlan && { vlan: match.profile.vlan }) });
   }
   return links;
@@ -84,7 +84,7 @@ function deliver(topology, sourceId, destination, protocol, options, ospf, natSe
     const message = `${current.name}: ${change.kind} ${change.direction}: ${tuple(change.before)} becomes ${tuple(change.after)}.`;
     steps.push(message); record(message, { nat: change });
   };
-  if (!current || isBridgeDevice(current.type)) return fail('Select a PC, laptop, server, or routing device as the source.');
+  if (!current || isBridgeDevice(current.type)) return fail('Select an end device or routing device as the source.');
   if (!family) return fail('Enter a valid IPv4 or IPv6 destination address.');
   record('Packet created. Select an outgoing route.');
   const visited = new Set();
@@ -214,7 +214,7 @@ export function simulateHTTP(topology, sourceId, target) {
   const result = testConnectivity(topology, sourceId, dns ? dns.ip : host, 'http');
   if (!result.ok) return { ...result, natTranslations: mergeNatTranslations(dns, result), trace: [...(dns?.trace || []), ...(result.trace || [])] };
   const server = topology.devices.find(device => device.id === result.targetId);
-  if (server.type !== 'server' || !server.config.services.http.enabled) {
+  if (!supportsHTTP(server.type) || !server.config.services.http.enabled) {
     const message = 'The destination is reachable, but HTTP service is not enabled.';
     return { ...result, ok: false, message, trace: [...(dns?.trace || []), ...result.trace, serviceEvent(result, message, 'blocked')] };
   }
@@ -223,8 +223,9 @@ export function simulateHTTP(topology, sourceId, target) {
     trace: [...(dns?.trace || []), ...result.trace, serviceEvent(result, 'HTTP 200 OK: the server returned its configured page.', 'delivered')] };
 }
 
-export function requestDHCP(topology, sourceId, port = 'eth0') {
+export function requestDHCP(topology, sourceId, port) {
   const source = topology.devices.find(device => device.id === sourceId);
+  if (port === undefined) port = source?.type === 'smartphone' ? 'wlan0' : 'eth0';
   const fail = message => ({ ok: false, message, steps: [], links: [] });
   if (!source || isBridgeDevice(source.type) || isRoutingDevice(source.type) || !source.config.interfaces[port] || !enabled(source, port)) return fail('Choose an enabled interface on an end device.');
   const domain = layer2Domain(topology, { deviceId: sourceId, portId: port });

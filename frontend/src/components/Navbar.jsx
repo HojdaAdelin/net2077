@@ -242,8 +242,8 @@ export default function Navbar() {
                   <div className="practice-item-content"><div className="practice-item-title">Network Lab</div><div className="practice-item-desc">Solve practical networking labs</div></div>
                 </Link>
                 
-                <Link 
-                  to="/is" 
+                {user?.role === 'root' && <Link
+                  to="/is"
                   className="practice-dropdown-item"
                   onClick={() => {
                     closeMobileMenu();
@@ -255,7 +255,7 @@ export default function Navbar() {
                     <div className="practice-item-title">IS/Debug</div>
                     <div className="practice-item-desc">Information Systems & Debugging</div>
                   </div>
-                </Link>
+                </Link>}
                 
               </div>
             )}

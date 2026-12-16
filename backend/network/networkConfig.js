@@ -6,8 +6,10 @@ export { normalizeAdvancedConfig, canonicalArea } from './networkAdvancedConfig.
 export { ACL_PROTOCOLS, normalizeAcl, validTransportPort } from './networkAcl.js';
 
 export const isRoutingDevice = type => ['router', 'l3switch', 'cloud', 'firewall', 'soho'].includes(type);
-export const isBridgeDevice = type => ['switch', 'ap', 'hub'].includes(type);
-export const hasWireless = type => ['laptop', 'ap', 'soho'].includes(type);
+export const isBridgeDevice = type => ['switch', 'ap', 'hub', 'wifiBridge'].includes(type);
+export const isWirelessClient = type => ['laptop', 'smartphone', 'wifiBridge'].includes(type);
+export const hasWireless = type => isWirelessClient(type) || type === 'ap' || type === 'soho';
+export const supportsHTTP = type => type === 'server' || type === 'printer';
 export const interfaceNames = (type, ports) => type === 'soho' ? [...ports, 'lan', 'wlan0'] : hasWireless(type) ? [...ports, 'wlan0'] : ports;
 
 export function ipv4(value) {
@@ -54,7 +56,9 @@ export function defaultDeviceConfig(type, ports) {
     services: {
       dhcp: { enabled: type === 'soho', start: '192.168.1.100', end: '192.168.1.150', mask: '255.255.255.0', gateway: '192.168.1.1', dns: '' },
       dns: { enabled: false, records: [] },
-      http: { enabled: false, title: 'Welcome to the lab', body: 'This page is served by your simulated HTTP server.' },
+      http: type === 'printer'
+        ? { enabled: true, title: 'Printer status', body: 'Ready to print. No jobs in the queue.' }
+        : { enabled: false, title: 'Welcome to the lab', body: 'This page is served by your simulated HTTP server.' },
     },
   }));
 }
@@ -126,7 +130,10 @@ export function validateDeviceSettings(type, ports, input) {
       if (!/^[a-z\d](?:[a-z\d.-]{0,251}[a-z\d])?$/.test(record.name) || record.name.includes('..') || names.has(record.name)) fail('DNS records must have unique, valid hostnames.');
       validIP(record.ip, 'DNS record address', false); names.add(record.name);
     }
-    if (config.services.http.title.length > 120 || config.services.http.body.length > 5000) fail('HTTP page: use at most 120 title characters and 5,000 content characters.');
+  }
+  if (supportsHTTP(type) || type === 'soho') {
+    const { title, body } = config.services.http;
+    if (typeof title !== 'string' || typeof body !== 'string' || title.length > 120 || body.length > 5000) fail('HTTP page: use at most 120 title characters and 5,000 content characters.');
   }
   return { name, config };
 }
