@@ -1,4 +1,4 @@
-import { useContext } from 'react';
+import { useContext, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { ArrowDownRight, ArrowUpRight, Cpu, Network, Terminal } from 'lucide-react';
@@ -10,6 +10,7 @@ import DarkASCII from './DarkASCII';
 import LightVeil from './LightVeil';
 import FeaturesSection from './FeaturesSection';
 import StudyArtwork from './StudyArtwork';
+import useHeroMotion from './useHeroMotion';
 import '../styles/Hero.css';
 
 const workspaces = [
@@ -28,10 +29,15 @@ function jumpToSection(event) {
 export default function Hero() {
   const { user } = useContext(AuthContext);
   const { theme } = useTheme();
+  const intro = useRef(null);
+  const partners = useRef(null);
+  const home = useRef(null);
+  const veil = useRef(null);
+  useHeroMotion(home, veil, theme);
   return (
-    <div className="hero-root">
-      {createPortal(theme === 'dark' ? <DarkASCII /> : <LightVeil />, document.body)}
-      <section className="h-intro" aria-labelledby="home-title">
+    <div className="hero-root" ref={home}>
+      {createPortal(theme === 'dark' ? <DarkASCII visibilityTargets={[intro, partners]} /> : <LightVeil veilRef={veil} />, document.body)}
+      <section className="h-intro" aria-labelledby="home-title" ref={intro}>
         <div className="h-intro-main">
           <div className="h-intro-copy">
             <h1 id="home-title">Master applied <span>informatics.</span></h1>
@@ -63,7 +69,7 @@ export default function Hero() {
             <h2 className="h-section-title">Partners</h2>
             <p className="h-section-sub">Platforms we trust and work alongside.</p>
           </div>
-          <div className="h-partners">
+          <div className="h-partners" ref={partners}>
             <a href="https://atomoschola.vercel.app/" target="_blank" rel="noopener noreferrer" className="h-partner-card">
               <img src="/as.jpeg" alt="AtomoSchola logo" className="h-partner-logo" />
               <div className="h-partner-info">

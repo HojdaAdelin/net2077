@@ -6,10 +6,12 @@ import './DarkASCII.css';
  * Alternative to DarkVeil; uses GradientASCII with a purple palette.
  * Mounted via portal into document.body in Hero.jsx.
  */
-export default function DarkASCII() {
+export default function DarkASCII({ visibilityTargets }) {
   return (
     <div className="darkascii-root" aria-hidden="true">
       <GradientASCII
+        visibilityTargets={visibilityTargets}
+        visibilityMargin="-65px 0px 0px"
         colors={['#2e1065', '#6d28d9', '#a78bfa', '#c4b5fd', '#ede9fe']}
         shape="horizon"
         characters=" =+xX0S8#@"

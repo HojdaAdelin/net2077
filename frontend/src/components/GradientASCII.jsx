@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { frameDue } from './heroFrame';
 import './GradientASCII.css';
 
 const MAX_COLORS = 8;
@@ -156,13 +157,13 @@ void main() {
   float scramble = 0.0;
   for (int i = 0; i < 24; i++) {
     vec4 point = uTrail[i];
-    if (point.z <= 0.0) continue;
+    if (point.z <= 0.0) break;
     vec2 d = p - point.xy;
     scramble = max(scramble, point.z * exp(-dot(d, d) / (uRadius * uRadius)));
   }
   for (int i = 0; i < 4; i++) {
     vec4 c = uClicks[i];
-    if (c.w <= 0.0) continue;
+    if (c.w <= 0.0) break;
     float d = length(p - c.xy);
     if (uClickEffect == 1) {
       scramble = max(scramble, exp(-pow((d - c.z * 0.75) / 0.06, 2.0)) * c.w);
@@ -407,6 +408,8 @@ const buildAtlas = (gl, characters, fontFamily) => {
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export default function GradientASCII({
+  visibilityTargets,
+  visibilityMargin = '0px',
   colors = DEFAULT_COLORS,
   shape = 'horizon',
   characters = DEFAULT_CHARACTERS,
@@ -471,6 +474,7 @@ export default function GradientASCII({
     const container = containerRef.current;
     const canvas = canvasRef.current;
     const gl = canvas?.getContext('webgl2', {
+      powerPreference: 'low-power',
       alpha: true,
       premultipliedAlpha: true,
       antialias: false,
@@ -516,7 +520,8 @@ export default function GradientASCII({
       return rgb;
     };
 
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let reduce = motion.matches;
     const view   = { width: 1, height: 1, ratio: 1 };
     const ramp   = new Float32Array(MAX_COLORS * 3);
     const clickData = new Float32Array(MAX_CLICKS * 4);
@@ -535,7 +540,8 @@ export default function GradientASCII({
     let grainClock = 0;
     let raf        = 0;
     let last       = 0;
-    let visible    = true;
+    let visible    = false;
+    let needsResize = true;
     let disposed   = false;
     let ready      = !parallel;
 
@@ -560,7 +566,7 @@ export default function GradientASCII({
           if (disposed || atlasKey !== key) return;
           if (atlas) gl.deleteTexture(atlas.texture);
           atlas = buildAtlas(gl, s.characters, s.fontFamily);
-          draw();
+          wake();
         },
         () => {}
       );
@@ -665,20 +671,23 @@ export default function GradientASCII({
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
 
-    const resize = () => {
+    const resizeTargets = () => {
+      needsResize = false;
       const s = settingsRef.current;
       view.width  = Math.max(1, container.clientWidth);
       view.height = Math.max(1, container.clientHeight);
-      view.ratio  = Math.min(s.dpr || window.devicePixelRatio || 1, 2);
+      // Keep the glyph grid in CSS pixels and bound the full-screen render
+      // targets on high-DPI displays.
+      view.ratio = Math.min(s.dpr || window.devicePixelRatio || 1, 2,
+        Math.sqrt((1920 * 1080) / (view.width * view.height)));
       canvas.width  = Math.max(1, Math.round(view.width  * view.ratio));
       canvas.height = Math.max(1, Math.round(view.height * view.ratio));
-      sizeTarget(gl, fieldTarget, Math.max(1, Math.round(canvas.width / 2)), Math.max(1, Math.round(canvas.height / 2)));
       const hw = Math.max(1, Math.round(canvas.width / 4));
       const hh = Math.max(1, Math.round(canvas.height / 4));
+      // The soft colour field is interpolated. Glyphs still use the full atlas.
+      sizeTarget(gl, fieldTarget, hw, hh);
       sizeTarget(gl, haloA, hw, hh);
       sizeTarget(gl, haloB, hw, hh);
-      draw();
-      wake();
     };
 
     const updateInput = dt => {
@@ -709,13 +718,18 @@ export default function GradientASCII({
         if (!programs.every(item => resolveUniforms(gl, item))) { dispose(); return; }
         ready = true;
       }
+      // Grain changes at 24 Hz. Retain faster updates for the reveal and
+      // pointer effects, independent of the display's refresh rate.
+      const active = introClock < 1 || clicks.length || trail.length;
+      if (!frameDue(now, last, active ? 60 : 24)) { wake(); return; }
+      if (needsResize) resizeTargets();
       const s = settingsRef.current;
-      const dt = last ? clampVal((now - last) / 1000, 0.001, 0.05) : 1 / 60;
+      const dt = last ? clampVal((now - last) / 1000, 0.001, 0.1) : 1 / 60;
       last = now;
       if (!reduce) { time += dt * s.speed * 0.5; glyphTime += dt * Math.max(s.speed, 0.15); }
       if (introClock < 1) introClock = Math.min(1, introClock + dt / INTRO_SECONDS);
       grainClock += dt;
-      if (!reduce && grainClock > 1 / 24) { grainClock = 0; frameSeed = (frameSeed + 1) % 97; }
+      if (!reduce && grainClock >= 1 / 24) { grainClock %= 1 / 24; frameSeed = (frameSeed + 1) % 97; }
       updateInput(dt);
       draw();
       const busy = !reduce || introClock < 1 || clicks.length > 0 || trail.length > 0;
@@ -738,6 +752,7 @@ export default function GradientASCII({
     };
 
     const onPointerMove = event => {
+      if (!visible) return;
       locate(event);
       const s = settingsRef.current;
       if (!pointer.inside || !s.mouseInteraction || reduce) return;
@@ -757,6 +772,7 @@ export default function GradientASCII({
     };
 
     const onPointerDown = event => {
+      if (!visible) return;
       locate(event);
       const s = settingsRef.current;
       if (!pointer.inside || !s.clickEffect || reduce) return;
@@ -765,22 +781,48 @@ export default function GradientASCII({
       wake();
     };
 
-    const onVisibility = () => { last = 0; wake(); };
+    const onVisibility = () => {
+      cancelAnimationFrame(raf);
+      raf = last = 0;
+      wake();
+    };
+    const onMotion = () => {
+      reduce = motion.matches;
+      if (reduce) {
+        introClock = 1;
+        trail.length = clicks.length = 0;
+      }
+      onVisibility();
+    };
 
-    const resizeObserver = new ResizeObserver(resize);
+    const resizeObserver = new ResizeObserver(() => {
+      needsResize = true;
+      wake();
+    });
     resizeObserver.observe(container);
 
+    // A fixed background stays in the viewport even behind opaque sections.
+    // Only the sections whose intersection changed are reported each time.
+    const inView = new Set();
     const intersection = new IntersectionObserver(entries => {
-      visible = entries.some(e => e.isIntersecting);
-      if (visible) { last = 0; wake(); }
-    });
-    intersection.observe(container);
+      for (const entry of entries) {
+        if (entry.isIntersecting) inView.add(entry.target);
+        else inView.delete(entry.target);
+      }
+      if (visible !== (inView.size > 0)) {
+        visible = inView.size > 0;
+        onVisibility();
+      }
+    }, { rootMargin: visibilityMargin });
+    const targets = visibilityTargets?.map(ref => ref.current).filter(Boolean);
+    if (targets?.length) targets.forEach(target => intersection.observe(target));
+    else intersection.observe(container);
 
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerdown', onPointerDown, { passive: true });
     document.addEventListener('visibilitychange', onVisibility);
+    motion.addEventListener('change', onMotion);
 
-    resize();
     wakeRef.current = wake;
 
     const dispose = () => {
@@ -793,6 +835,7 @@ export default function GradientASCII({
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('visibilitychange', onVisibility);
+      motion.removeEventListener('change', onMotion);
       [fieldTarget, haloA, haloB].forEach(target => {
         target.textures.forEach(tex => gl.deleteTexture(tex));
         gl.deleteFramebuffer(target.framebuffer);

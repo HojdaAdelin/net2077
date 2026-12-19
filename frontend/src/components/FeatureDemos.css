@@ -203,17 +203,30 @@
   .fd-pin-controls { gap: 9px; }
   .fd-switch button { width: 51px; }
 }
+@supports (animation-timeline: view()) and (animation-range: entry 10% entry 50%) {
+  @media (prefers-reduced-motion: no-preference) {
+    .fd-shell > * {
+      animation: fd-line linear both;
+      animation-timeline: --chapter;
+      animation-range: entry calc(32% + var(--line, 0) * 6%) entry calc(38% + var(--line, 0) * 6%);
+    }
+    .fd-shell > :nth-child(2) { --line: 1; }
+    .fd-shell > :nth-child(3) { --line: 2; }
+    .fd-shell > :nth-child(4) { --line: 3; }
+    .fd-shell > :nth-child(5) { --line: 4; }
+    .fd-wire path:last-child {
+      stroke-dasharray: 1;
+      animation: fd-draw linear both;
+      animation-timeline: --chapter;
+      animation-range: entry 30% entry 62%;
+    }
+  }
+}
+@keyframes fd-line { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 @media (prefers-reduced-motion: no-preference) {
-  .fd-monitor { transform: perspective(130cqw) rotateX(calc((var(--arrive) - 1) * 12deg)); }
-  .fd-shell > * { clip-path: inset(0 clamp(0%, (var(--line, 1) - var(--arrive) * 5) * 100%, 100%) 0 0); }
-  .fd-shell > :nth-child(2) { --line: 2; }
-  .fd-shell > :nth-child(3) { --line: 3; }
-  .fd-shell > :nth-child(4) { --line: 4; }
-  .fd-shell > :nth-child(5) { --line: 5; }
   .fd-shell i { animation: ls-blink 1.2s steps(2, end) infinite; }
   .fd-shell strong { animation: fd-phosphor .35s ease-out; }
   .fd-keyset .fd-key { transition: transform .12s, box-shadow .12s, filter .12s; }
-  .fd-wire path:last-child { stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--arrive)); }
   .fd-echo { animation: fd-round-trip linear both; }
   .fd-echo.is-lost { animation-name: fd-lost; }
   .fd-arrival { animation: fd-arrival .68s ease-out both; }

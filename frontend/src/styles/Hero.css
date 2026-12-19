@@ -76,7 +76,7 @@
 .h-section-header { text-align: center; margin-bottom: 48px; }
 .h-section-title { font-size: clamp(22px, 3vw, 30px); color: var(--text-primary); margin: 0 0 8px; letter-spacing: -.5px; }
 .h-section-sub { font-size: 15px; color: var(--text-secondary); margin: 0; }
-[data-theme="light"] .hero-root :is(.acad-prep, .account-benefits) {
+[data-theme="light"] .hero-root .account-benefits {
   --bg-primary: #f8fafc; --bg-secondary: #eaf1f8; --text-primary: #182536;
   --text-secondary: #47596d; --text-muted: #526477; --border: #cbd5e1; --accent-primary: #214e77;
   background: var(--bg-primary);
@@ -92,6 +92,7 @@
 
 @media (max-width: 1000px) {
   .h-intro-main, .h-workspaces { width: calc(100% - 52px); }
+  .h-intro .study-art { width: 109%; margin-right: -5%; }
   .h-intro h1 { font-size: 5.85vw; }
   .h-actions a { gap: 9px; padding-inline: 14px; font-size: 13px; }
   .h-workspaces a { gap: 10px; padding-inline: 18px; }

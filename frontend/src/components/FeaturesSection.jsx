@@ -1,6 +1,6 @@
-import { useLayoutEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, ChevronDown } from 'lucide-react';
+import LightFlow from './LightFlow';
 import FeatureDemo from './FeatureDemos';
 import './FeaturesSection.css';
 
@@ -25,107 +25,9 @@ const chapters = [
   },
 ];
 
-function ease(value) {
-  const x = Math.max(0, Math.min(1, value));
-  return x * x * (3 - 2 * x);
-}
-
-// The scene stops moving for the sticky part of its chapter.
-function scenePosition(progress, hold) {
-  return progress - Math.min(hold, Math.max(0, progress - 1));
-}
-
-// Keep native wheel, touch and keyboard scrolling. Only the artwork and copy ease into place.
-function animateChapters(root) {
-  const scenes = Array.from(root.children, article => ({
-    article, stage: article.querySelector('.ls-scene'),
-    layers: Array.from(article.querySelectorAll('[data-enter]'), node => ({
-      node, step: Number(node.dataset.enter),
-    })),
-  }));
-  let frame = 0;
-  let lastTime = 0;
-  let height;
-
-  function draw(time) {
-    frame = 0;
-    const blend = 1 - Math.exp(-Math.max(1, time - lastTime) / 90);
-    lastTime = time;
-    let moving = false;
-    for (const scene of scenes) {
-      if (scene.value === scene.target) continue;
-      const delta = scene.target - scene.value;
-      if (scene.value === undefined || Math.abs(delta) < .0005 || Math.abs(delta) > .85) scene.value = scene.target;
-      else {
-        scene.value += delta * blend;
-        moving = true;
-      }
-      const progress = scene.value;
-      const drift = (scenePosition(scene.target, scene.hold) - scenePosition(progress, scene.hold)) * height;
-      scene.stage.style.setProperty('--drift', Math.max(-100, Math.min(100, drift)).toFixed(2) + 'px');
-      const travel = ease((progress - .18) / 1.34);
-      scene.article.style.setProperty('--travel', travel.toFixed(4));
-      for (const { node, step } of scene.layers) {
-        const amount = ease((progress - .25 - step * .055) / .37);
-        node.style.setProperty('--arrive', amount.toFixed(4));
-      }
-    }
-    if (moving) frame = requestAnimationFrame(draw);
-  }
-
-  function measure() {
-    let changed = false;
-    for (const scene of scenes) {
-      const { top } = scene.article.getBoundingClientRect();
-      scene.target = Math.max(0, Math.min(2.4, (window.innerHeight - top) / height));
-      if (scene.target !== scene.value) changed = true;
-    }
-    if (changed && !frame) {
-      lastTime = performance.now() - 16;
-      frame = requestAnimationFrame(draw);
-    }
-  }
-
-  function resize() {
-    height = Math.max(1, window.innerHeight - 64);
-    for (const scene of scenes) {
-      scene.hold = Math.max(0, scene.article.offsetHeight - scene.stage.offsetHeight) / height;
-    }
-    measure();
-  }
-  resize();
-  const observer = new ResizeObserver(resize);
-  observer.observe(root);
-  window.addEventListener('scroll', measure, { passive: true });
-  window.addEventListener('resize', resize);
-  return () => {
-    cancelAnimationFrame(frame);
-    observer.disconnect();
-    window.removeEventListener('scroll', measure);
-    window.removeEventListener('resize', resize);
-    for (const { article, stage, layers } of scenes) {
-      stage.style.removeProperty('--drift');
-      article.style.removeProperty('--travel');
-      layers.forEach(({ node }) => node.style.removeProperty('--arrive'));
-    }
-  };
-}
-
 export default function FeaturesSection() {
-  const root = useRef(null);
-  useLayoutEffect(() => {
-    const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
-    let stop;
-    const sync = () => {
-      stop?.();
-      stop = motion.matches ? animateChapters(root.current) : undefined;
-    };
-    sync();
-    motion.addEventListener('change', sync);
-    return () => { stop?.(); motion.removeEventListener('change', sync); };
-  }, []);
-
-  return <section id="features" className="lab-story" ref={root} aria-label="Interactive labs">
+  return <section id="features" className="lab-story" aria-label="Interactive labs">
+    <LightFlow />
     {chapters.map(({ id, title, description, links, action }, index) => {
       const next = chapters[index + 1];
       return <article className={`ls-chapter ls-${id}`} id={`explore-${id}`} key={id} aria-labelledby={`ls-${id}`}>
