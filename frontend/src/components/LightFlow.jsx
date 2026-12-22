@@ -25,7 +25,7 @@ function position(t, phase, radius, strand) {
   const twist = wave + strand * .037 * Math.sin(4 * t + phase);
   const entry = .103 * Math.sin(Math.PI * clamp(t / .42)) ** 2;
   const cross = ease((t + twist - .72) / .56) - ease((t - twist - 1.72) / .56);
-  const side = .05 + entry + .90 * cross + twist;
+  const side = .05 - .2 * ease(-t * 4) + entry + .90 * cross + twist;
   return side + (.5 - side) * ease((t + twist * (3 - t) * 4 - 2.70) / .30);
 }
 
@@ -42,8 +42,11 @@ function drawFlow(canvas, chapters, theme) {
   ctx.scale(scale, scale);
   ctx.globalCompositeOperation = light ? 'source-over' : 'lighter';
   ctx.lineJoin = 'round';
-  const bounds = chapters.map(chapter => chapter.offsetTop).concat(height);
+  // The fibres enter from the left edge of the hero, before the Linux chapter.
+  const start = canvas.parentElement.offsetTop;
+  const bounds = chapters.map(chapter => chapter.offsetTop - start).concat(height);
   const yAt = t => {
+    if (t < 0) return bounds[0] * (1 + t * 4);
     const i = Math.min(2, Math.floor(t));
     return bounds[i] + (bounds[i + 1] - bounds[i]) * (t - i);
   };
@@ -66,7 +69,7 @@ function drawFlow(canvas, chapters, theme) {
     const [violet, blue, transition, gold] = bundle[theme];
     const gradient = ctx.createLinearGradient(0, 0, 0, height);
     for (const [t, color] of [
-      [0, violet + '00'], [.07, violet], [.78, violet], [1.22, blue],
+      [-.25, violet + '00'], [.07, violet], [.78, violet], [1.22, blue],
       [1.78, blue], [2, transition], [2.22, gold], [2.9, gold], [3, gold + '00'],
     ]) gradient.addColorStop(yAt(t) / height, color);
     ctx.strokeStyle = ctx.fillStyle = gradient;
@@ -75,13 +78,13 @@ function drawFlow(canvas, chapters, theme) {
     const points = [];
     function trace(strand, measure = false) {
       const path = new Path2D();
-      for (let n = 0; n <= 300; n++) {
+      for (let n = -25; n <= 300; n++) {
         const t = n / 100;
         const x = position(t, phase, radius, strand) * width;
         const y = yAt(t);
         path.lineTo(x, y);
         if (measure) {
-          const prev = points[n - 1];
+          const prev = points.at(-1);
           const length = prev ? prev.length + Math.hypot(x - prev.x, y - prev.y) : 0;
           points.push({ x, y, length, angle: prev ? Math.atan2(y - prev.y, x - prev.x) : 0 });
         }

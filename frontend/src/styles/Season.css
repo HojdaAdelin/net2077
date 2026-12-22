@@ -160,21 +160,3 @@
   .season-player > :first-child { display: none; }
   .season-position { width: 100%; }
 }
-
-/* Preserve the full navigation above the mobile menu breakpoint. */
-@media (min-width: 769px) and (max-width: 1080px) {
-  .navbar:has(+ .season-page) .nav-content { gap: 12px; }
-  .navbar:has(+ .season-page) .nav-links { gap: 2px; }
-  .navbar:has(+ .season-page) .nav-links > a,
-  .navbar:has(+ .season-page) .practice-link-desktop { padding-inline: clamp(4px, calc(3vw - 20px), 10px); }
-  .navbar:has(+ .season-page) .nav-auth { margin-left: 6px; padding-left: 8px; gap: 6px; }
-  .navbar:has(+ .season-page) .profile-btn span {
-    max-width: clamp(60px, calc(40vw - 300px), 130px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
-  }
-}
-@media (min-width: 769px) and (max-width: 890px) {
-  .navbar:has(+ .season-page) .nav-content { padding-inline: 12px; }
-  .navbar:has(+ .season-page) .nav-links > a,
-  .navbar:has(+ .season-page) .practice-link-desktop { font-size: 13px; }
-  .navbar:has(+ .season-page) .profile-btn { padding-inline: 6px; }
-}

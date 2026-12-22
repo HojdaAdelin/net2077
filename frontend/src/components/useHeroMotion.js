@@ -31,7 +31,7 @@ export default function useHeroMotion(home, veil, theme) {
       const showVeil = background && (visible.has(intro) || visible.has(partners));
       if (showVeil) active.push(...loops.get(background));
       rate = visible.has(circuit) ? 60 : 30;
-      if (showVeil || visible.has(artwork) || visible.has(trophy)) rate = 24;
+      if (showVeil || visible.has(trophy)) rate = 24;
       last = 0;
       if (!document.hidden && active.length) frame = requestAnimationFrame(tick);
     }
@@ -47,10 +47,9 @@ export default function useHeroMotion(home, veil, theme) {
 
     const intro = root.querySelector('.h-intro');
     const partners = root.querySelector('.h-partners');
-    const artwork = root.querySelector('.study-art');
     const trophy = root.querySelector('.acad-trophy');
     const circuit = root.querySelector('.fd-circuit');
-    const groups = root.querySelectorAll('.study-art, .ls-down, .ls-linux h2, .fd-shell, .fd-circuit, .acad-trophy');
+    const groups = root.querySelectorAll('.h-intro h1, .ls-down, .ls-linux h2, .fd-shell, .fd-circuit, .acad-trophy');
     const observer = new IntersectionObserver(entries => {
       for (const entry of entries) {
         if (entry.isIntersecting) visible.add(entry.target);

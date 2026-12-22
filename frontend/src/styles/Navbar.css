@@ -120,6 +120,26 @@
   top: 6px;
 }
 
+/* Preserve the full navigation above the mobile menu breakpoint. */
+@media (min-width: 769px) and (max-width: 1080px) {
+  .navbar:has(+ .season-page, + .hero-root) .nav-content { gap: 12px; }
+  .navbar:has(+ .season-page, + .hero-root) .nav-links { gap: 2px; }
+  .navbar:has(+ .season-page, + .hero-root) .nav-links > a,
+  .navbar:has(+ .season-page, + .hero-root) .practice-link-desktop { padding-inline: clamp(4px, calc(3vw - 20px), 10px); }
+  .navbar:has(+ .season-page, + .hero-root) .nav-auth { margin-left: 6px; padding-left: 8px; gap: 6px; }
+  .navbar:has(+ .season-page, + .hero-root) .profile-btn span {
+    max-width: clamp(60px, calc(40vw - 300px), 130px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  }
+}
+@media (min-width: 769px) and (max-width: 890px) {
+  .navbar:has(+ .season-page, + .hero-root) .nav-content { padding-inline: 12px; }
+  .navbar:has(+ .season-page, + .hero-root) .nav-links > a,
+  .navbar:has(+ .season-page, + .hero-root) .practice-link-desktop { font-size: 13px; }
+  .navbar:has(+ .season-page, + .hero-root) .profile-btn { padding-inline: 6px; }
+  .navbar:has(+ .hero-root) :is(.theme-btn, .streak-button) { padding-inline: 7px; }
+  .navbar:has(+ .hero-root) .profile-btn { min-width: 0; gap: 5px; }
+}
+
 @media (max-width: 768px) {
   .mobile-menu-btn {
     display: flex;

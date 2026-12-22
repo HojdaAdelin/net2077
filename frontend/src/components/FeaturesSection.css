@@ -2,7 +2,7 @@
   --ls-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
   position: relative;
   z-index: 1;
-  background: linear-gradient(color-mix(in srgb, var(--home-scrim) 65%, transparent), var(--home-scrim) 32svh);
+  background: var(--home-scrim);
   color: var(--home-title);
 }
 .ls-chapter {
@@ -10,11 +10,9 @@
   --ls-ink: var(--home-action);
   scroll-margin-top: 64px;
 }
-.ls-network { --ls-accent: #92cbff; --ls-ink: #081e3b; }
-.ls-arduino { --ls-accent: #ffe295; --ls-ink: #351908; }
+.ls-network { --ls-accent: var(--home-network); --ls-ink: #081e3b; }
+.ls-arduino { --ls-accent: var(--home-arduino); --ls-ink: #351908; }
 [data-theme=light] .ls-chapter { --ls-ink: white; }
-[data-theme=light] .ls-network { --ls-accent: #087661; }
-[data-theme=light] .ls-arduino { --ls-accent: #a54b13; }
 .ls-scene { position: relative; isolation: isolate; display: grid; align-items: center; padding: 82px 0; overflow: clip; }
 .ls-layout {
   position: relative;
@@ -128,6 +126,7 @@
 }
 @media (max-width: 880px) {
   .ls-scene { padding-block: 140px; }
+  .ls-linux .ls-scene { padding-top: clamp(48px, 10svh, 90px); }
   .ls-chapter .ls-layout {
     width: min(580px, calc(100% - 44px));
     grid-template-columns: minmax(0, 1fr);
@@ -155,9 +154,12 @@
 }
 .ls-flow {
   position: absolute;
-  inset: 0;
+  inset: max(-26svh, -218px) 0 0;
   pointer-events: none;
   overflow: hidden;
+}
+@media (max-width: 880px) {
+  .ls-flow { top: -84px; }
 }
 .ls-flow::before {
   content: '';

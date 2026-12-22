@@ -1,7 +1,7 @@
 import { useContext, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { ArrowDownRight, ArrowUpRight, Cpu, Network, Terminal } from 'lucide-react';
+import { ArrowDown, ArrowDownRight, ArrowUpRight } from 'lucide-react';
 import { AuthContext } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import AcadnetPreparation from './AcadnetPreparation';
@@ -9,19 +9,37 @@ import AccountBenefits from './AccountBenefits';
 import DarkASCII from './DarkASCII';
 import LightVeil from './LightVeil';
 import FeaturesSection from './FeaturesSection';
-import StudyArtwork from './StudyArtwork';
 import useHeroMotion from './useHeroMotion';
 import '../styles/Hero.css';
 
 const workspaces = [
-  { title: 'Linux terminal', description: 'Practice shell commands', to: '/terminal', icon: Terminal },
-  { title: 'Network Lab', description: 'Build and test a topology', to: '/network-lab', icon: Network },
-  { title: 'ESP32', description: 'Explore embedded systems', to: '/esp32', icon: Cpu },
+  { device: 'computer', title: 'Linux terminal', to: '/terminal' },
+  { device: 'switch', title: 'Network Lab', to: '/network-lab' },
+  { device: 'board', title: 'ESP32 courses', to: '/esp32' },
 ];
+
+function LabWorkbench() {
+  return (
+    <nav className="h-workspaces" aria-label="Open a workspace">
+      <img
+        src="/net2077-lab-768.webp"
+        srcSet="/net2077-lab-768.webp 768w, /net2077-lab-1536.webp 1536w"
+        sizes="(max-width: 659px) min(90vw, 520px), (max-width: 880px) and (min-height: 641px) 520px, min(47vw, 641px)"
+        width="1536" height="1024" fetchpriority="high"
+        alt="A NET2077 terminal beside two network switches and a microcontroller with a lit LED"
+      />
+      {workspaces.map(({ device, title, to }) => (
+        <Link key={to} to={to} className={`h-device h-device-${device}`}>
+          <span>{title}<ArrowUpRight size={15} aria-hidden="true" /></span>
+        </Link>
+      ))}
+    </nav>
+  );
+}
 
 function jumpToSection(event) {
   const section = document.getElementById(event.currentTarget.hash.slice(1));
-  if (!section || event.metaKey || event.ctrlKey || event.shiftKey) return;
+  if (!section || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
   section.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
 }
@@ -40,22 +58,15 @@ export default function Hero() {
       <section className="h-intro" aria-labelledby="home-title" ref={intro}>
         <div className="h-intro-main">
           <div className="h-intro-copy">
-            <h1 id="home-title">Master applied <span>informatics.</span></h1>
-            <p>Run Linux commands, trace packets across a network and program a microcontroller. Practice all three in your browser.</p>
+            <h1 id="home-title">A computer lab <span>in your browser</span></h1>
+            <p>Run Linux commands, follow a packet across a network, or make an Arduino LED blink.</p>
             <div className="h-actions">
-              <a href="#features" onClick={jumpToSection}>Start learning <ArrowDownRight size={17} /></a>
-              <a href="#prepare-acadnet" onClick={jumpToSection}>Prepare for AcadNet <ArrowDownRight size={16} /></a>
+              <a href="#features" onClick={jumpToSection}>Try the labs <ArrowDown size={18} aria-hidden="true" /></a>
+              <a href="#prepare-acadnet" onClick={jumpToSection}>Prepare for AcadNet <ArrowDownRight size={16} aria-hidden="true" /></a>
             </div>
           </div>
-          <StudyArtwork />
+          <LabWorkbench />
         </div>
-        <nav className="h-workspaces" aria-label="Open a workspace">
-          {workspaces.map(({ title, description, to, icon: Icon }) => <Link key={to} to={to}>
-            <Icon size={24} strokeWidth={1.65} />
-            <span><strong>{title}</strong><small>{description}</small></span>
-            <ArrowUpRight size={17} />
-          </Link>)}
-        </nav>
       </section>
 
       <FeaturesSection />
