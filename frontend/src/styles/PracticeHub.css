@@ -1,6 +1,9 @@
 .ph-surface {
   --ink: #e9a619;
   --tint: color-mix(in srgb, var(--ink) 12%, var(--bg-card));
+  /* Extend the grid behind the floating navbar while keeping the content in place. */
+  margin-top: calc(-1 * var(--navbar-height));
+  padding-top: var(--navbar-height);
 }
 .ph-page {
   width: min(1160px, calc(100% - 40px));

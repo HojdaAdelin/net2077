@@ -1,241 +1,84 @@
-.inbox-dropdown {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  width: 380px;
-  max-height: 500px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
-  z-index: 1000;
-  overflow: hidden;
-}
-
-[data-theme="dark"] .inbox-dropdown {
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-}
-
-.inbox-header {
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--border);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
+.inbox-dropdown { width: 380px; }
 .inbox-header h3 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.inbox-header-actions {
   display: flex;
   align-items: center;
   gap: 8px;
+  color: inherit;
+  font: inherit;
+  margin: 0;
 }
-
-.message-count {
+.inbox-header .message-count {
+  padding: 3px 7px;
+  background: var(--nav-hover);
+  color: var(--nav-muted);
   font-size: 12px;
-  color: var(--text-secondary);
-  background: var(--bg-secondary);
-  padding: 2px 8px;
   border-radius: 12px;
 }
-
-.inbox-delete-all-btn {
+.inbox-delete-all-btn, .delete-message-btn {
   display: flex;
   align-items: center;
-  gap: 4px;
-  font-size: 11px;
-  color: var(--text-secondary);
-  background: none;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 3px 8px;
-  cursor: pointer;
-  transition: color 0.15s, border-color 0.15s, background 0.15s;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 9px;
+  padding: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--nav-muted);
 }
-
-.inbox-delete-all-btn:hover {
-  color: #ef4444;
-  border-color: #ef4444;
-  background: rgba(239, 68, 68, 0.06);
+.inbox-delete-all-btn:hover, .delete-message-btn:hover {
+  color: var(--error);
+  background: #e84c4914;
 }
-
 .inbox-messages {
-  max-height: 400px;
+  max-height: min(390px, calc(var(--nav-panel-height) - 80px));
   overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
-
-.inbox-loading {
-  padding: 40px 20px;
-  text-align: center;
-  color: var(--text-secondary);
-  font-size: 14px;
-}
-
-.inbox-empty {
-  padding: 40px 20px;
-  text-align: center;
-  color: var(--text-secondary);
-}
-
-.inbox-empty svg {
-  margin-bottom: 12px;
-  opacity: 0.5;
-}
-
-.inbox-empty p {
-  margin: 0;
-  font-size: 14px;
-}
-
 .inbox-message-item {
   display: flex;
+  align-items: center;
+  border-radius: 11px;
+  padding-right: 5px;
+  color: var(--nav-muted);
+}
+.inbox-message-item.unread { background: var(--nav-tint); }
+.inbox-message-item.unread .inbox-read > svg { color: var(--nav-accent); }
+.inbox-message-item:hover { background: var(--nav-hover); }
+.inbox-read {
+  display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--border);
-  cursor: pointer;
-  transition: all 0.2s ease;
-  position: relative;
-}
-
-.inbox-message-item:hover {
-  background: var(--bg-secondary);
-}
-
-.inbox-message-item:last-child {
-  border-bottom: none;
-}
-
-.inbox-message-item.unread {
-  background: rgba(59, 130, 246, 0.05);
-  border-left: 3px solid var(--accent-primary);
-}
-
-.inbox-message-item.unread .message-title {
-  font-weight: 600;
-}
-
-.message-icon {
-  color: var(--text-secondary);
-  margin-top: 2px;
-  flex-shrink: 0;
-}
-
-.inbox-message-item.unread .message-icon {
-  color: var(--accent-primary);
-}
-
-.message-content {
   flex: 1;
   min-width: 0;
+  gap: 10px;
+  padding: 12px 8px;
+  border-radius: 10px;
+  text-align: left;
 }
-
-.message-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 4px;
-}
-
-.message-sender {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--accent-primary);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.message-date {
-  font-size: 11px;
-  color: var(--text-secondary);
-}
-
-.message-title {
-  font-size: 14px;
-  color: var(--text-primary);
-  margin-bottom: 4px;
-  line-height: 1.3;
-}
-
-.message-preview {
-  font-size: 12px;
-  color: var(--text-secondary);
+.inbox-summary {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 400;
   line-height: 1.4;
 }
-
-.delete-message-btn {
-  background: none;
-  border: none;
-  color: var(--text-secondary);
-  cursor: pointer;
-  padding: 4px;
-  border-radius: 4px;
-  transition: all 0.2s ease;
-  opacity: 0;
-  flex-shrink: 0;
+.inbox-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
 }
-
-.inbox-message-item:hover .delete-message-btn {
-  opacity: 1;
+.inbox-meta time { flex: none; }
+.inbox-summary strong, .inbox-summary > span:last-child {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
 }
-
-.delete-message-btn:hover {
-  color: var(--error);
-  background: rgba(239, 68, 68, 0.1);
-}
-
-/* Scrollbar styling */
-.inbox-messages::-webkit-scrollbar {
-  width: 6px;
-}
-
-.inbox-messages::-webkit-scrollbar-track {
-  background: var(--bg-secondary);
-}
-
-.inbox-messages::-webkit-scrollbar-thumb {
-  background: var(--border);
-  border-radius: 3px;
-}
-
-.inbox-messages::-webkit-scrollbar-thumb:hover {
-  background: var(--border-light);
-}
-
-/* Mobile responsive */
-@media (max-width: 768px) {
-  .inbox-dropdown {
-    position: fixed;
-    top: 64px;
-    left: 16px;
-    right: 16px;
-    width: auto;
-    max-height: calc(100vh - 80px);
-  }
-}
-
-@media (max-width: 480px) {
-  .inbox-dropdown {
-    left: 8px;
-    right: 8px;
-    top: 60px;
-  }
-  
-  .inbox-message-item {
-    padding: 12px 16px;
-  }
-  
-  .message-title {
-    font-size: 13px;
-  }
-  
-  .message-preview {
-    font-size: 11px;
-  }
+.inbox-summary strong { color: var(--nav-ink); font-weight: 600; font-size: 14px; margin: 3px 0; }
+.inbox-dropdown button:focus-visible { outline-offset: -2px; }
+@media (pointer: coarse) {
+  .delete-message-btn { min-width: 40px; min-height: 44px; }
 }

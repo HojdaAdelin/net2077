@@ -23,12 +23,20 @@
 .h-intro {
   position: relative;
   z-index: 1;
-  overflow: clip;
+  overflow-x: clip;
   display: grid;
   align-items: center;
   min-height: min(calc(100svh - 65px), 850px);
   padding-block: 44px 106px;
   color: var(--home-title);
+}
+/* Continue the backdrop through the space around the floating navigation. */
+.h-intro::before {
+  content: '';
+  position: absolute;
+  inset: -65px 0 0;
+  z-index: -1;
+  pointer-events: none;
   background:
     linear-gradient(transparent 46%, var(--home-scrim)),
     linear-gradient(105deg, var(--home-scrim) 6%, color-mix(in srgb, var(--home-scrim) 80%, transparent) 38%,
